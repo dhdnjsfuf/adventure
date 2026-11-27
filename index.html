@@ -269,9 +269,11 @@
             <div class="head"><h3>10초 이동 테스트 실습</h3><span id="tstate">대기 중</span></div>
             <div class="bar"><i id="fill"></i></div>
             <button class="dark" id="go"></button>
-            <div class="seg" role="group" aria-label="측정 방식">
+          <div class="seg" role="group" aria-label="측정 방식">
+              <button data-m="step">걸음 센서(실내)</button>
               <button data-m="gps">GPS 자동</button>
               <button data-m="manual">거리 직접 입력</button>
+            </div>
             </div>
             <div class="manual" id="manual" hidden>
               <input id="mdist" type="number" inputmode="decimal" placeholder="이동 거리 (m)" aria-label="이동 거리(m)">
