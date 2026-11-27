@@ -198,7 +198,7 @@
       </div>
     </div>
     <!-- =====================================================================
-         [SCREEN 1] 속도 측정 (신체 정보 추정 + 10초 GPS/수동 측정 + 진단)
+         [SCREEN 1] 속도 측정 (신체 정보 추정 + 10초 걸음센서/GPS/수동 측정 + 진단)
     ====================================================================== -->
     <div id="screen-speed" class="screen active flex-1 flex-col overflow-y-auto no-scrollbar">
       <header>
@@ -269,11 +269,10 @@
             <div class="head"><h3>10초 이동 테스트 실습</h3><span id="tstate">대기 중</span></div>
             <div class="bar"><i id="fill"></i></div>
             <button class="dark" id="go"></button>
-          <div class="seg" role="group" aria-label="측정 방식">
+            <div class="seg" role="group" aria-label="측정 방식">
               <button data-m="step">걸음 센서(실내)</button>
               <button data-m="gps">GPS 자동</button>
               <button data-m="manual">거리 직접 입력</button>
-            </div>
             </div>
             <div class="manual" id="manual" hidden>
               <input id="mdist" type="number" inputmode="decimal" placeholder="이동 거리 (m)" aria-label="이동 거리(m)">
@@ -977,9 +976,18 @@
     const prof = {walk: 0, run: 0, sprint: 0};
     let measured = [], sel = "walk";
     const shownVal = k => measured.includes(k) ? prof[k] : 0;
-    let method = "gps", readyTimer = null;
+    let method = "step", readyTimer = null;
     let phase = "idle"; // idle | locking | ready | running | finishing
     let watchId = null, timer = null, lockTimer = null, t0 = 0, fixes = [];
+
+    // 실내 가속도 센서 기반 걸음수 측정 설정 (걷기/뛰기/질주별 임계값·최소 간격)
+    const STEP_CFG = {
+      walk:   { threshold: 1.15, minInterval: 330 },
+      run:    { threshold: 1.90, minInterval: 240 },
+      sprint: { threshold: 2.50, minInterval: 200 }
+    };
+    let stepCount = 0, sensorEvents = 0, stepGrav = 0, stepSmooth = 0, stepAbove = false, lastStepMs = 0;
+    let sensorCheckTimer = null;
 
     const CAD = {walk: 115, run: 160, sprint: 190};
     const factor = c => c <= 130 ? 0.415 : Math.min(0.8, 0.415 + 0.004 * (c - 130));
@@ -1346,7 +1354,9 @@
     function resetUI(){
       clearInterval(timer); timer = null;
       clearTimeout(lockTimer); lockTimer = null;
+      clearTimeout(sensorCheckTimer); sensorCheckTimer = null;
       clearInterval(readyTimer); readyTimer = null;
+      window.removeEventListener("devicemotion", onMotion);
       $("manual").hidden = true;
       if(watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
       phase = "idle"; setBusy(false);
@@ -1364,9 +1374,72 @@
 
     function gpsFail(text, diag){
       resetUI();
-      method = "manual"; store.set("method", method); renderMethod();
-      $("toast").textContent = text + " 지금은 '거리 직접 입력' 방식으로 바꿔 두었어요. 측정 시작을 다시 눌러 주세요.";
+      const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+      method = isTouch ? "step" : "manual";
+      store.set("method", method); renderMethod();
+      $("toast").textContent = text + (isTouch
+        ? " 실내에서는 '걸음 센서(실내)' 방식으로 바꿔 두었어요. 측정 시작을 다시 눌러 주세요."
+        : " 지금은 '거리 직접 입력' 방식으로 바꿔 두었어요. 측정 시작을 다시 눌러 주세요.");
       $("diag").textContent = diag || "";
+    }
+
+    function stepFail(text){
+      resetUI();
+      method = "manual"; store.set("method", method); renderMethod();
+      $("toast").textContent = text + " '거리 직접 입력'으로 전환했습니다.";
+    }
+
+    function onMotion(e){
+      const a = e.accelerationIncludingGravity;
+      if(!a || (a.x == null && a.y == null && a.z == null)) return;
+      sensorEvents++;
+      const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+      // 중력 기준값(약 9.81) 자동 보정 후 순수 상하 진동 추출
+      stepGrav = stepGrav === 0 ? mag : (stepGrav * 0.9 + mag * 0.1);
+      const delta = mag - stepGrav;
+      stepSmooth = stepSmooth * 0.6 + delta * 0.4;
+
+      if(phase !== "running") return;
+      const cfg = STEP_CFG[sel] || STEP_CFG.walk;
+      const now = performance.now();
+      if(!stepAbove && stepSmooth > cfg.threshold && (now - lastStepMs) > cfg.minInterval){
+        stepCount++;
+        lastStepMs = now;
+        stepAbove = true;
+      }else if(stepAbove && stepSmooth < cfg.threshold * 0.45){
+        stepAbove = false;
+      }
+    }
+
+    async function startStepSensor(){
+      if(typeof DeviceMotionEvent === "undefined"){
+        stepFail("이 브라우저는 걸음 센서를 지원하지 않아요.");
+        return;
+      }
+      if(location.protocol === "file:" || !window.isSecureContext){
+        stepFail("HTTPS 보안 연결에서만 스마트폰 걸음 센서를 쓸 수 있어요.");
+        return;
+      }
+      // 아이폰(iOS Safari)은 버튼 클릭 직후 동작 센서 권한 요청 필수
+      if(typeof DeviceMotionEvent.requestPermission === "function"){
+        try{
+          const perm = await DeviceMotionEvent.requestPermission();
+          if(perm !== "granted"){
+            stepFail("동작 및 방향 접근 권한이 거부되었어요.");
+            return;
+          }
+        }catch(_){
+          stepFail("센서 권한 요청에 실패했어요.");
+          return;
+        }
+      }
+      stepCount = 0; sensorEvents = 0; stepGrav = 0; stepSmooth = 0; stepAbove = false; lastStepMs = 0;
+      setBusy(true);
+      window.addEventListener("devicemotion", onMotion);
+      countdown(beginRun);
+      $("toast").textContent = est
+        ? `추정 보폭(${est.step.toFixed(1)}cm) + 걸음 센서로 측정해요. 폰을 손에 쥐고 걸어주세요!`
+        : "신체 정보 미입력으로 평균 키(170cm) 보폭을 적용해요. 1단계에서 키를 넣으면 더 정확해요!";
     }
 
     function countdown(then){
@@ -1382,10 +1455,19 @@
     }
 
     function beginRun(){
-      phase = "running"; fixes = []; t0 = performance.now();
+      phase = "running"; fixes = []; stepCount = 0; lastStepMs = 0; stepAbove = false; t0 = performance.now();
       $("go").textContent = "측정 진행 중... " + INFO[sel].verb;
-      $("tstate").textContent = "0.0초 경과";
-      $("toast").textContent = TEST_S + "초 동안 같은 방향으로 이동해 주세요." + (method === "manual" ? " 도착한 위치를 기억해 두세요." : "") + " (누르면 취소)";
+      $("tstate").textContent = method === "step" ? "0.0초 · 0걸음" : "0.0초 경과";
+      $("toast").textContent = method === "step"
+        ? `${TEST_S}초 동안 폰을 손에 쥐거나 주머니에 넣고 자연스럽게 ${INFO[sel].verb} (누르면 취소)`
+        : TEST_S + "초 동안 같은 방향으로 이동해 주세요." + (method === "manual" ? " 도착한 위치를 기억해 두세요." : "") + " (누르면 취소)";
+      if(method === "step"){
+        sensorCheckTimer = setTimeout(() => {
+          if(phase === "running" && sensorEvents === 0){
+            stepFail("가속도 센서가 감지되지 않는 기기(PC 등)예요. 스마트폰에서 시도해 주세요.");
+          }
+        }, 1500);
+      }
       timer = setInterval(tick, 100);
     }
 
@@ -1469,7 +1551,8 @@
     function tick(){
       const s = (performance.now() - t0) / 1000;
       const done = s >= TEST_S;
-      $("tstate").textContent = (done ? TEST_S : Math.floor(s * 10) / 10).toFixed(1) + "초 경과";
+      const secTxt = (done ? TEST_S : Math.floor(s * 10) / 10).toFixed(1) + "초";
+      $("tstate").textContent = method === "step" ? `${secTxt} · ${stepCount}걸음` : `${secTxt} 경과`;
       $("fill").style.width = (done ? 100 : s / TEST_S * 100) + "%";
       if(done){
         clearInterval(timer); timer = null; phase = "finishing";
@@ -1482,6 +1565,21 @@
         resetUI();
         $("manual").hidden = false; $("mdist").value = ""; $("mdist").focus();
         $("toast").textContent = "10초 동안 이동한 거리(m)를 입력해 주세요. (걸음 수 × 보폭 등 활용)";
+        return;
+      }
+      if(method === "step"){
+        const usedSteps = stepCount;
+        resetUI();
+        if(usedSteps < 3){
+          $("toast").textContent = `걸음이 충분히 감지되지 않았어요(${usedSteps}걸음). 폰을 쥔 손을 자연스럽게 흔들며 다시 걸어주세요.`;
+          return;
+        }
+        const heff = est ? (est.step / 0.415) : 170; // 1단계 키·발 사이즈 미입력 시 170cm 기준
+        const cadence = (usedSteps / TEST_S) * 60;   // 실측 분당 걸음수(보/분)
+        const strideM = (heff / 100) * factor(cadence);
+        const d = usedSteps * strideM;
+        const v = (d / TEST_S) * 3.6;
+        applyResult(v, `${TEST_S}초 동안 ${usedSteps}걸음 (약 ${d.toFixed(1)}m)`);
         return;
       }
       const used = fixes.slice();
@@ -1531,8 +1629,16 @@
 
     document.querySelectorAll("#screen-speed .tabs button").forEach(b => b.addEventListener("click", () => { sel = b.dataset.k; render(); }));
     $("go").addEventListener("click", () => {
-      if(phase === "idle"){ $("manual").hidden = true; $("diag").textContent = ""; method === "manual" ? startManual() : startTest(); }
-      else { resetUI(); $("toast").textContent = "측정을 취소했어요."; }
+      if(phase === "idle"){
+        $("manual").hidden = true;
+        $("diag").textContent = "";
+        if(method === "step") startStepSensor();
+        else if(method === "manual") startManual();
+        else startTest();
+      } else {
+        resetUI();
+        $("toast").textContent = "측정을 취소했어요.";
+      }
     });
     $("save").addEventListener("click", () => saveProfileToServer(true));
     $("quick-est-save").addEventListener("click", () => {
@@ -2588,7 +2694,8 @@
     // [초기화] 다중 체험자 QR 시연 대응: localStorage 우선, 없을 때만 서버 로드
     // =========================================================================
     (async function initApp(){
-      method = store.get("method") === "manual" ? "manual" : "gps";
+      const savedMethod = store.get("method");
+      method = ["step", "gps", "manual"].includes(savedMethod) ? savedMethod : "step";
       renderMethod();
 
       let hasLocalProfile = false;
