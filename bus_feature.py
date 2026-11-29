@@ -173,7 +173,7 @@ def evaluate_coaching(
     if not has_bus_route:
         can_catch_bus = False
         coaching_status = "no_direct"
-        coaching_title = "직행 버스 노선이 없습니다. '자동비교(환승)' 또는 '도보만' 탭을 이용하세요."
+        coaching_title = "직행 버스 노선이 없습니다. 자동 경로 안내에서 환승 또는 도보 경로를 확인하세요."
     elif bus_sec is None:
         can_catch_bus = None
         coaching_status = "unknown"
