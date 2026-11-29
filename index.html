@@ -715,10 +715,11 @@
     ====================================================================== -->
     <div id="screen-coach" class="screen flex-1 flex-col justify-between overflow-y-auto no-scrollbar">
       <div>
-        <div class="bg-white px-5 py-3 flex items-center justify-between border-b border-gray-100">
+        <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100">
           <div class="flex items-center gap-2">
+            <button onclick="goScreen('screen-route')" class="p-1 text-gray-600 hover:text-gray-900 font-bold text-lg leading-none">&lt;</button>
             <span class="w-2.5 h-2.5 rounded-full bg-[#584CF4]"></span>
-            <h1 class="font-bold text-base text-gray-900">문오이 지도</h1>
+            <h1 class="font-bold text-base text-gray-900">실시간 보행 코칭</h1>
           </div>
           <span id="coach-weather-chip" class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-xs font-bold">☀️ 맑음</span>
         </div>
@@ -745,6 +746,24 @@
               버스 도착까지 6분 남았으나 현재 도보 속도 시 8분 소요 예상됩니다.
             </p>
             <p id="coach-gps-status" class="hidden text-[10px] text-white/90 mt-1.5 bg-black/15 rounded-lg px-2 py-1"></p>
+          </div>
+
+          <!-- 실시간 길안내 지도 + 현재 구간 방향 안내 -->
+          <div class="bg-white/95 rounded-2xl p-2.5 shadow-sm border border-gray-100 space-y-2">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-[11px] font-extrabold text-gray-800">🗺️ 실시간 이동 경로 지도</span>
+              <div class="flex items-center gap-1">
+                <button id="coach-follow-btn" type="button" onclick="recenterCoachMap()" class="px-2 py-0.5 rounded-lg bg-[#584CF4] text-white text-[10px] font-bold transition">🎯 내 위치</button>
+                <button type="button" onclick="goScreen('screen-route')" class="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-600 text-[10px] font-bold hover:bg-gray-200 transition">크게 보기</button>
+              </div>
+            </div>
+            <div class="relative w-full h-44 rounded-xl overflow-hidden bg-[#EBF1F6] border border-gray-100">
+              <div id="coach-leaflet-map" class="w-full h-full z-0"></div>
+            </div>
+            <div class="bg-[#F8F9FE] rounded-xl px-2.5 py-2 border border-indigo-100 flex items-center gap-2">
+              <span class="text-xs shrink-0">🧭</span>
+              <p id="coach-next-step" class="text-[11px] font-bold text-gray-800 leading-snug truncate">경로를 조회하면 실시간 도보 방향 안내가 표시됩니다.</p>
+            </div>
           </div>
 
           <!-- 현재 이동속도 측정 및 지각 경고 카드 -->
@@ -1027,6 +1046,12 @@
     let liveNavFollowMap = true;
     let liveUserMarker = null;
     let liveUserAccuracyCircle = null;
+    let coachMap = null;
+    let coachRouteLayers = [];
+    let coachMarkers = [];
+    let coachUserMarker = null;
+    let coachUserAccuracyCircle = null;
+    let coachFollowMap = true;
     let liveLastPos = null;
     let liveSpeedSamples = [];
     let liveSpeedKmh = null;
@@ -1157,6 +1182,9 @@
         if ((lastBusRouteData || liveActiveWalkData) && !liveNavActive) {
           startLiveNavigation();
         }
+        setTimeout(() => {
+          renderCoachMapFromCurrentRoute();
+        }, 120);
         evaluateLivePaceStatus();
       }
       if (screenId === 'screen-destination-picker' && destinationMap) {
@@ -2214,6 +2242,147 @@
       if (liveNavFollowMap && $('screen-route').classList.contains('active')) {
         miniMap.panTo(latlng, { animate: true, duration: 0.5 });
       }
+      updateCoachUserMarkerOnMap(lat, lon, accuracy);
+    }
+
+    function initCoachMap(lat, lon) {
+      if (!coachMap) {
+        coachMap = L.map('coach-leaflet-map', { zoomControl: false, scrollWheelZoom: false }).setView([lat, lon], 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(coachMap);
+        coachMap.on('dragstart', () => {
+          coachFollowMap = false;
+          const b = $('coach-follow-btn');
+          if (b) b.className = "px-2 py-0.5 rounded-lg bg-indigo-50 text-[#584CF4] text-[10px] font-bold transition";
+        });
+      }
+    }
+
+    function recenterCoachMap() {
+      coachFollowMap = true;
+      const b = $('coach-follow-btn');
+      if (b) b.className = "px-2 py-0.5 rounded-lg bg-[#584CF4] text-white text-[10px] font-bold transition";
+      if (!coachMap) return;
+      if (liveLastPos) {
+        coachMap.setView([liveLastPos.lat, liveLastPos.lon], 16, { animate: true });
+      } else if (lastRouteCoords) {
+        coachMap.setView([lastRouteCoords.start_lat, lastRouteCoords.start_lon], 16, { animate: true });
+      }
+    }
+
+    function updateCoachUserMarkerOnMap(lat, lon, accuracy) {
+      if (!coachMap) return;
+      const latlng = [lat, lon];
+      if (!coachUserAccuracyCircle) {
+        coachUserAccuracyCircle = L.circle(latlng, {
+          radius: Math.min(Math.max(accuracy || 15, 8), 80),
+          color: '#3B82F6',
+          weight: 1,
+          fillColor: '#3B82F6',
+          fillOpacity: 0.14
+        }).addTo(coachMap);
+      } else {
+        coachUserAccuracyCircle.setLatLng(latlng);
+        coachUserAccuracyCircle.setRadius(Math.min(Math.max(accuracy || 15, 8), 80));
+      }
+      if (!coachUserMarker) {
+        coachUserMarker = L.circleMarker(latlng, {
+          radius: 7,
+          color: '#FFFFFF',
+          weight: 3,
+          fillColor: '#2563EB',
+          fillOpacity: 1
+        }).bindTooltip('내 실시간 위치').addTo(coachMap);
+      } else {
+        coachUserMarker.setLatLng(latlng);
+      }
+      if (coachFollowMap && $('screen-coach').classList.contains('active')) {
+        coachMap.panTo(latlng, { animate: true, duration: 0.5 });
+      }
+    }
+
+    function renderCoachMapFromCurrentRoute() {
+      const data = lastBusRouteData || liveActiveWalkData;
+      const centerLat = liveLastPos?.lat || lastRouteCoords?.start_lat || 36.3604;
+      const centerLon = liveLastPos?.lon || lastRouteCoords?.start_lon || 127.3525;
+      initCoachMap(centerLat, centerLon);
+      coachMap.invalidateSize();
+
+      coachRouteLayers.forEach(l => coachMap.removeLayer(l));
+      coachMarkers.forEach(m => coachMap.removeLayer(m));
+      coachRouteLayers = [];
+      coachMarkers = [];
+
+      if (!data) {
+        if (liveLastPos) updateCoachUserMarkerOnMap(liveLastPos.lat, liveLastPos.lon, liveLastPos.accuracy);
+        return;
+      }
+
+      const toPts = coords => (Array.isArray(coords) ? coords : [])
+        .filter(p => Array.isArray(p) && p.length >= 2)
+        .map(p => [Number(p[1]), Number(p[0])])
+        .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+
+      const allPts = [];
+      const walkPts = toPts(data.route_coordinates);
+      if (walkPts.length >= 2) {
+        coachRouteLayers.push(L.polyline(walkPts, { color: lastBusRouteData ? '#584CF4' : '#059669', weight: 5, opacity: 0.92 }).addTo(coachMap));
+        coachMarkers.push(L.circleMarker(walkPts[0], { radius: 5, color: '#fff', weight: 2, fillColor: '#10B981', fillOpacity: 1 }).bindTooltip('출발').addTo(coachMap));
+        allPts.push(...walkPts);
+      }
+
+      if (lastBusRouteData) {
+        const busPts = (Array.isArray(data.bus_stops) ? data.bus_stops : [])
+          .map(s => [Number(s.latitude), Number(s.longitude)])
+          .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (busPts.length >= 2) {
+          coachRouteLayers.push(L.polyline(busPts, { color: '#2563EB', weight: 4, opacity: 0.78, dashArray: '7 7' }).addTo(coachMap));
+          allPts.push(...busPts);
+        }
+        const destWalkPts = toPts(data.destination_walk_coordinates);
+        if (destWalkPts.length >= 2) {
+          coachRouteLayers.push(L.polyline(destWalkPts, { color: '#059669', weight: 4, opacity: 0.9 }).addTo(coachMap));
+          allPts.push(...destWalkPts);
+        }
+        if (data.boarding_stop && Number.isFinite(Number(data.boarding_stop.latitude))) {
+          const p = [Number(data.boarding_stop.latitude), Number(data.boarding_stop.longitude)];
+          coachMarkers.push(L.circleMarker(p, { radius: 7, color: '#fff', weight: 2, fillColor: '#F59E0B', fillOpacity: 1 }).bindTooltip(`탑승: ${data.boarding_stop.name || '정류장'}`).addTo(coachMap));
+          allPts.push(p);
+        }
+        if (data.alighting_stop && Number.isFinite(Number(data.alighting_stop.latitude))) {
+          const p = [Number(data.alighting_stop.latitude), Number(data.alighting_stop.longitude)];
+          coachMarkers.push(L.circleMarker(p, { radius: 6, color: '#fff', weight: 2, fillColor: '#2563EB', fillOpacity: 1 }).bindTooltip(`하차: ${data.alighting_stop.name || '정류장'}`).addTo(coachMap));
+          allPts.push(p);
+        }
+      }
+
+      const destLat = Number(data.destination?.latitude ?? selectedCafe.lat);
+      const destLon = Number(data.destination?.longitude ?? selectedCafe.lng);
+      if (Number.isFinite(destLat) && Number.isFinite(destLon)) {
+        const dp = [destLat, destLon];
+        coachMarkers.push(L.circleMarker(dp, { radius: 7, color: '#fff', weight: 2, fillColor: '#EF4444', fillOpacity: 1 }).bindTooltip(`목적지: ${selectedCafe.name}`).addTo(coachMap));
+        allPts.push(dp);
+      }
+
+      // 탑승 정류장까지 걷는 구간(walkPts)을 우선 확대해 길찾기가 잘 보이도록 표시
+      if (walkPts.length >= 2) {
+        coachMap.fitBounds(L.latLngBounds(walkPts).pad(0.25));
+      } else if (allPts.length >= 2) {
+        coachMap.fitBounds(L.latLngBounds(allPts).pad(0.22));
+      }
+
+      if (liveLastPos) {
+        updateCoachUserMarkerOnMap(liveLastPos.lat, liveLastPos.lon, liveLastPos.accuracy);
+      }
+
+      const firstStep = (Array.isArray(data.instructions) && data.instructions.find(Boolean))
+        || (lastBusRouteData?.boarding_stop?.name
+          ? `${lastBusRouteData.boarding_stop.name} 정류장 방면으로 ${data.distance_m || 0}m 이동`
+          : `${selectedCafe.name} 방면으로 이동`);
+      const nextStepEl = $('coach-next-step');
+      if (nextStepEl) nextStepEl.textContent = firstStep;
     }
 
     // 현재 위치를 경로 폴리라인에 투영해 남은 거리(m)와 경로 이탈 거리(m) 계산
@@ -2262,6 +2431,8 @@
       items.forEach((li, idx) => {
         if (idx === activeIdx) {
           li.className = 'font-extrabold text-[#584CF4] bg-indigo-50/80 rounded px-1 py-0.5';
+          const coachStep = $('coach-next-step');
+          if (coachStep && li.textContent) coachStep.textContent = li.textContent;
         } else if (idx < activeIdx) {
           li.className = 'text-gray-400 line-through';
         } else {
