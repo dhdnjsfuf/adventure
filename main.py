@@ -14,7 +14,7 @@ from pydantic import BaseModel
 import llm_cafe
 from auto_route import get_automatic_route
 from bus_feature import compute_effective_speeds, get_bus_feature
-from route_data import get_walking_route
+from route_data import get_arrival_items, get_valid_bus_seconds, get_walking_route, normalize_ars_id
 from weather_service import get_weather_context
 
 KST = timezone(timedelta(hours=9))
@@ -223,6 +223,54 @@ def api_bus_route(req: BusRouteRequest):
         raise HTTPException(status_code=400, detail=str(err))
     except Exception as err:
         raise HTTPException(status_code=502, detail=str(err))
+
+
+@app.get("/api/bus-arrival-live")
+def api_bus_arrival_live(
+    ars_id: str,
+    route_cd: Optional[str] = None,
+    route_no: Optional[str] = None,
+):
+    """정류소 ARS 번호와 노선으로 대전 실시간 버스 도착 잔여시간(초)만 경량 조회합니다."""
+    norm_ars = normalize_ars_id(ars_id)
+    if not norm_ars:
+        raise HTTPException(status_code=400, detail="유효한 정류소 ARS 번호가 필요합니다.")
+
+    try:
+        items = get_arrival_items(norm_ars)
+    except Exception as err:
+        raise HTTPException(status_code=502, detail=str(err))
+
+    target_cd = str(route_cd or "").strip()
+    target_no = str(route_no or "").strip().split("→")[0].replace("번", "").strip()
+
+    matched_secs = []
+    matched_no = None
+    for item in items:
+        item_cd = str(item.get("route_cd", "")).strip()
+        item_no = str(item.get("route_no", "")).strip()
+        if target_cd and target_cd != "transfer":
+            if item_cd != target_cd:
+                continue
+        elif target_no:
+            if item_no != target_no:
+                continue
+        if item_no and not matched_no:
+            matched_no = item_no
+        sec = get_valid_bus_seconds(item)
+        if sec is not None:
+            matched_secs.append(sec)
+
+    matched_secs.sort()
+    return {
+        "ok": True,
+        "ars_id": norm_ars,
+        "route_cd": target_cd or None,
+        "route_no": matched_no or target_no or None,
+        "bus_sec": matched_secs[0] if matched_secs else None,
+        "next_bus_sec": matched_secs[1] if len(matched_secs) > 1 else None,
+        "updated_at": datetime.now(KST).isoformat(timespec="seconds"),
+    }
 
 
 @app.post("/api/auto-route")

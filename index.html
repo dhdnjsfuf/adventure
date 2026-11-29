@@ -424,25 +424,50 @@
         <button onclick="resetChat()" class="text-xs text-gray-400 hover:text-gray-600 font-semibold">초기화</button>
       </div>
 
-      <div class="bg-white px-4 py-2 border-b border-gray-100 flex items-center justify-between gap-2 text-[11px] shrink-0">
-        <div class="flex items-center gap-1 flex-1 min-w-0">
-          <span class="text-gray-400 shrink-0">📍기준:</span>
-          <input id="chat-area" type="text" value="충대 정문" placeholder="예: 대전역, 카이스트, 세종"
-                 oninput="customStartCoord = null; resolvedAreaCoord = null;"
-                 class="w-full min-w-0 bg-gray-100 rounded-lg px-2 py-1 font-semibold text-gray-700 outline-none focus:ring-1 focus:ring-[#584CF4]" />
-          <button type="button" onclick="useCurrentGpsLocation()" title="내 현재 위치 사용"
-                  class="shrink-0 px-2 py-1 rounded-lg bg-indigo-50 text-[#584CF4] font-bold hover:bg-indigo-100">
-            현위치
+      <div class="bg-white px-3.5 py-2 border-b border-gray-100 space-y-1.5 text-[11px] shrink-0">
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1 flex-1 min-w-0">
+            <span class="text-gray-400 shrink-0">📍기준:</span>
+            <input id="chat-area" type="text" value="현재 위치" placeholder="현위치 또는 장소 입력"
+                   oninput="onManualChatAreaInput()"
+                   class="w-full min-w-0 bg-gray-100 rounded-lg px-2 py-1 font-semibold text-gray-700 outline-none focus:ring-1 focus:ring-[#584CF4]" />
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-gray-400">반경:</span>
+            <select id="chat-radius" class="bg-[#EEF0FF] text-[#584CF4] rounded-lg px-1.5 py-1 font-bold outline-none">
+              <option value="500m">500m</option>
+              <option value="1km" selected>1km 이내</option>
+              <option value="2km">2km 이내</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" id="start-chip-gps" onclick="useCurrentGpsLocation(false)"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-[#584CF4] text-white text-[10px] font-bold transition">
+            🛰️ 현위치
+          </button>
+          <button type="button" id="start-chip-map" onclick="openStartLocationPicker()"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-indigo-50 text-[#584CF4] border border-indigo-200 text-[10px] font-bold hover:bg-indigo-100 transition">
+            🗺️ 지도에서 찍기
+          </button>
+          <button type="button" id="start-chip-cnu-main" onclick="selectStartPreset('cnu-main')"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition">
+            충대 정문
+          </button>
+          <button type="button" id="start-chip-cnu-west" onclick="selectStartPreset('cnu-west')"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition">
+            충대 서문
+          </button>
+          <button type="button" id="start-chip-cnu-side" onclick="selectStartPreset('cnu-side')"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition">
+            충대 쪽문
+          </button>
+          <button type="button" id="start-chip-yuseong" onclick="selectStartPreset('yuseong')"
+                  class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition">
+            유성온천역
           </button>
         </div>
-        <div class="flex items-center gap-1">
-          <span class="text-gray-400">반경:</span>
-          <select id="chat-radius" class="bg-[#EEF0FF] text-[#584CF4] rounded-lg px-2 py-1 font-bold outline-none">
-            <option value="500m">500m</option>
-            <option value="1km" selected>1km 이내</option>
-            <option value="2km">2km 이내</option>
-          </select>
-        </div>
+        <p id="chat-start-status" class="text-[10px] text-emerald-600 font-semibold truncate">🛰️ 현재 위치를 1차 기준으로 자동 확인합니다.</p>
       </div>
 
       <div id="chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto no-scrollbar">
@@ -550,21 +575,21 @@
     </div>
 
     <!-- =====================================================================
-         [SCREEN 4-B] 지도에서 목적지 직접 선택
+         [SCREEN 4-B] 지도에서 기준(출발) 위치 또는 목적지 직접 선택
     ====================================================================== -->
     <div id="screen-destination-picker" class="screen flex-1 flex-col">
       <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100 shrink-0">
-        <button onclick="goScreen('screen-report')" class="p-1 text-gray-600 font-bold text-lg">&lt;</button>
-        <span class="font-bold text-sm text-gray-900">목적지 지도 선택</span>
+        <button id="destination-picker-back" onclick="closeLocationPicker()" class="p-1 text-gray-600 font-bold text-lg">&lt;</button>
+        <span id="destination-picker-title" class="font-bold text-sm text-gray-900">목적지 지도 선택</span>
         <span class="w-6"></span>
       </div>
       <div class="relative flex-1 min-h-0">
         <div id="destination-picker-map" class="absolute inset-0 z-0"></div>
-        <div class="absolute top-3 left-3 right-3 z-10 bg-white/95 rounded-xl p-3 shadow text-xs font-semibold text-gray-700">
+        <div id="destination-picker-guide" class="absolute top-3 left-3 right-3 z-10 bg-white/95 rounded-xl p-3 shadow text-xs font-semibold text-gray-700">
           지도를 눌러 목적지를 선택하세요. 선택한 지점의 좌표로 경로를 조회합니다.
         </div>
         <div id="destination-picker-label" class="absolute bottom-3 left-3 right-3 z-10 bg-white/95 rounded-xl p-3 shadow text-[11px] text-gray-600">
-          지도에서 목적지를 선택해 주세요.
+          지도에서 위치를 선택해 주세요.
         </div>
       </div>
       <div class="p-3 bg-white border-t border-gray-100 shrink-0">
@@ -978,9 +1003,21 @@
     let routeCountdownTimer = null;
     let liveRemainingBusSec = null;
 
+    const START_PRESETS = {
+      'cnu-main': { name: "충대 정문", lat: 36.3604, lon: 127.3525 },
+      'cnu-west': { name: "충대 서문", lat: 36.3659, lon: 127.3444 },
+      'cnu-side': { name: "충대 쪽문", lat: 36.3627, lon: 127.3471 },
+      'yuseong':  { name: "유성온천역", lat: 36.3539, lon: 127.3414 }
+    };
+    let activeStartPresetKey = "gps";
+    let hasAttemptedAutoGps = false;
+    let mapPickerMode = "destination"; // 'start' | 'destination'
+    let mapPickerReturnScreen = "screen-report";
+
     let destinationMap = null;
     let destinationMarker = null;
     let pickedDestination = null;
+    let liveBusPollBusy = false;
 
     // 실시간 지도 안내 & 이동속도 측정 통합 상태
     let coachLiveWatchId = null;
@@ -1028,13 +1065,77 @@
       });
     }
 
-    async function useCurrentGpsLocation() {
+    function updateStartPresetChips(activeKey) {
+      activeStartPresetKey = activeKey;
+      const chipMap = {
+        gps: 'start-chip-gps',
+        map: 'start-chip-map',
+        'cnu-main': 'start-chip-cnu-main',
+        'cnu-west': 'start-chip-cnu-west',
+        'cnu-side': 'start-chip-cnu-side',
+        'yuseong': 'start-chip-yuseong'
+      };
+      Object.entries(chipMap).forEach(([k, id]) => {
+        const el = $(id);
+        if (!el) return;
+        if (k === activeKey) {
+          el.className = "start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-[#584CF4] text-white text-[10px] font-bold transition";
+        } else if (k === 'map') {
+          el.className = "start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-indigo-50 text-[#584CF4] border border-indigo-200 text-[10px] font-bold hover:bg-indigo-100 transition";
+        } else {
+          el.className = "start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition";
+        }
+      });
+    }
+
+    function setChatStartStatus(text, tone = 'ok') {
+      const el = $('chat-start-status');
+      if (!el) return;
+      el.textContent = text;
+      el.className = tone === 'warn'
+        ? "text-[10px] text-amber-600 font-semibold truncate"
+        : tone === 'info'
+          ? "text-[10px] text-[#584CF4] font-semibold truncate"
+          : "text-[10px] text-emerald-600 font-semibold truncate";
+    }
+
+    function selectStartPreset(key) {
+      const p = START_PRESETS[key];
+      if (!p) return;
+      customStartCoord = { lat: p.lat, lon: p.lon };
+      resolvedAreaCoord = { lat: p.lat, lon: p.lon, name: p.name };
+      $('chat-area').value = p.name;
+      updateStartPresetChips(key);
+      setChatStartStatus(`📍 기준 위치: ${p.name} 선택됨`, 'info');
+    }
+
+    function onManualChatAreaInput() {
+      customStartCoord = null;
+      resolvedAreaCoord = null;
+      updateStartPresetChips('');
+      setChatStartStatus('✏️ 직접 입력한 위치를 기준으로 탐색합니다.', 'info');
+    }
+
+    async function useCurrentGpsLocation(silent = false) {
+      if (!silent) setChatStartStatus('🛰️ 현재 GPS 위치를 확인하는 중...', 'info');
       try {
-        customStartCoord = await requestCurrentPosition();
+        const pos = await requestCurrentPosition();
+        customStartCoord = pos;
+        resolvedAreaCoord = { lat: pos.lat, lon: pos.lon, name: "현재 위치" };
         $("chat-area").value = "현재 위치";
-        alert("현재 위치를 출발점으로 설정했어요.");
+        updateStartPresetChips('gps');
+        setChatStartStatus(`🛰️ 현위치 기준 적용 (${pos.lat.toFixed(4)}, ${pos.lon.toFixed(4)})`, 'ok');
       } catch (error) {
-        alert(`${error.message}\n기준 위치 입력란에 '충대 정문', '유성온천역', '대전역' 등을 입력해 주세요.`);
+        if (silent) {
+          // 1차 현위치 확인 실패 시 기본 프리셋(충대 정문)으로 부드럽게 폴백
+          if (!customStartCoord) {
+            selectStartPreset('cnu-main');
+            setChatStartStatus('⚠️ 현위치 GPS 미수신 · 충대 정문 기본 적용 (지도에서 찍기 가능)', 'warn');
+          }
+        } else {
+          setChatStartStatus(`⚠️ ${error.message} 지도에서 찍거나 목록에서 선택해 주세요.`, 'warn');
+          alert(`${error.message}\n아래 '🗺️ 지도에서 찍기' 또는 '충대 정문 · 충대 서문' 목록을 선택해 주세요.`);
+        }
       }
     }
 
@@ -1045,6 +1146,10 @@
       }
       document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
       $(screenId).classList.add('active');
+      if (screenId === 'screen-chat' && !hasAttemptedAutoGps) {
+        hasAttemptedAutoGps = true;
+        useCurrentGpsLocation(true);
+      }
       if (screenId === 'screen-route' && miniMap) {
         setTimeout(() => miniMap.invalidateSize(), 150);
       }
@@ -1917,14 +2022,30 @@
       return startCoord;
     }
 
-    async function openDestinationPicker() {
+    function closeLocationPicker() {
+      goScreen(mapPickerReturnScreen || 'screen-report');
+    }
+
+    async function openLocationPicker(mode = 'destination', returnScreen = 'screen-report') {
+      mapPickerMode = mode;
+      mapPickerReturnScreen = returnScreen;
       const center = await resolveStartCoordForRoute();
       pickedDestination = null;
       if (destinationMarker && destinationMap) {
         destinationMap.removeLayer(destinationMarker);
         destinationMarker = null;
       }
-      $('destination-picker-label').textContent = "지도를 눌러 목적지를 선택해 주세요.";
+      const isStart = mode === 'start';
+      $('destination-picker-title').textContent = isStart ? "기준(출발) 위치 지도 선택" : "목적지 지도 선택";
+      $('destination-picker-guide').textContent = isStart
+        ? "지도를 눌러 AI 탐색 기준(출발) 위치를 직접 선택하세요."
+        : "지도를 눌러 목적지를 선택하세요. 선택한 지점의 좌표로 경로를 조회합니다.";
+      $('destination-picker-label').textContent = isStart
+        ? "지도에서 기준(출발) 위치를 눌러 주세요."
+        : "지도에서 목적지를 선택해 주세요.";
+      $('destination-picker-confirm').textContent = isStart
+        ? "이 위치를 기준(출발) 위치로 설정"
+        : "이 위치를 목적지로 설정";
       $('destination-picker-confirm').disabled = true;
       $('destination-picker-confirm').className = "w-full py-3 rounded-xl bg-gray-300 text-white text-sm font-bold disabled:opacity-70";
       goScreen('screen-destination-picker');
@@ -1951,9 +2072,27 @@
       }, 160);
     }
 
+    async function openStartLocationPicker() {
+      await openLocationPicker('start', 'screen-chat');
+    }
+
+    async function openDestinationPicker() {
+      const activeScreen = document.querySelector('.screen.active')?.id || 'screen-report';
+      await openLocationPicker('destination', activeScreen);
+    }
+
     function confirmPickedDestination() {
       if (!pickedDestination) return;
       const n = pickedDestination;
+      if (mapPickerMode === 'start') {
+        customStartCoord = { lat: n.lat, lon: n.lng };
+        resolvedAreaCoord = { lat: n.lat, lon: n.lng, name: "지도 선택 위치" };
+        $('chat-area').value = "지도 선택 위치";
+        updateStartPresetChips('map');
+        setChatStartStatus(`🗺️ 지도 기준 위치 설정 (${n.lat.toFixed(4)}, ${n.lng.toFixed(4)})`, 'info');
+        goScreen('screen-chat');
+        return;
+      }
       applyReportData({
         name: "지도에서 선택한 목적지",
         address: `위도 ${n.lat.toFixed(6)}, 경도 ${n.lng.toFixed(6)}`,
@@ -2482,14 +2621,14 @@
         evaluateLivePaceStatus();
       }, 1000);
 
-      // 30초 주기 실시간 버스 도착정보 자동 재조회
+      // 15초 주기 실시간 버스 남은 시간 경량 API 자동 동기화 (TMAP 호출 없이 BIS 실시간 갱신)
       if (liveBusRefreshTimer) clearInterval(liveBusRefreshTimer);
       liveBusRefreshTimer = setInterval(() => {
         const onNav = $('screen-route').classList.contains('active') || $('screen-coach').classList.contains('active');
         if (onNav && liveNavActive) {
-          refreshRouteNow(true);
+          syncLiveBusArrival();
         }
-      }, 30000);
+      }, 15000);
 
       // 실내 걸음 센서 보조 리스너 (권한 불필요 브라우저에서 자동 동작)
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
@@ -2565,6 +2704,77 @@
     function toggleLiveNavigation() {
       if (liveNavActive) stopLiveNavigation();
       else startLiveNavigation();
+    }
+
+    function startBusCountdownTicker(initialSec) {
+      if (routeCountdownTimer) clearInterval(routeCountdownTimer);
+      if (initialSec == null || !Number.isFinite(Number(initialSec))) {
+        liveRemainingBusSec = null;
+        return;
+      }
+      liveRemainingBusSec = Math.max(0, Math.round(Number(initialSec)));
+      $('route-bus-countdown').textContent = formatSecKorean(liveRemainingBusSec);
+      $('coach-bus-time').textContent = formatSecKorean(liveRemainingBusSec);
+      routeCountdownTimer = setInterval(() => {
+        if (liveRemainingBusSec == null) {
+          clearInterval(routeCountdownTimer);
+          return;
+        }
+        liveRemainingBusSec = Math.max(0, liveRemainingBusSec - 1);
+        $('route-bus-countdown').textContent = formatSecKorean(liveRemainingBusSec);
+        $('coach-bus-time').textContent = formatSecKorean(liveRemainingBusSec);
+        if (liveRemainingBusSec === 0) {
+          clearInterval(routeCountdownTimer);
+          if (liveNavActive) syncLiveBusArrival();
+        }
+      }, 1000);
+    }
+
+    // 대전 실시간 버스 도착 잔여시간만 경량 재조회하여 남은 시간·코칭·지각 경고를 즉시 동기화
+    async function syncLiveBusArrival() {
+      if (liveBusPollBusy || !lastBusRouteData || !lastBusRouteData.boarding_stop) return;
+      const arsId = lastBusRouteData.boarding_stop.ars_id;
+      if (!arsId) return;
+      const firstLeg = Array.isArray(lastBusRouteData.legs) && lastBusRouteData.legs.length ? lastBusRouteData.legs[0] : null;
+      const routeCd = firstLeg?.route_cd || (lastBusRouteData.route_cd !== 'transfer' ? lastBusRouteData.route_cd : '');
+      const routeNo = firstLeg?.route_no || lastBusRouteData.route_no || '';
+
+      liveBusPollBusy = true;
+      try {
+        const q = new URLSearchParams({ ars_id: String(arsId) });
+        if (routeCd) q.set('route_cd', String(routeCd));
+        if (routeNo) q.set('route_no', String(routeNo));
+        const res = await fetch(`/api/bus-arrival-live?${q.toString()}`);
+        if (!res.ok) return;
+        const fresh = await res.json();
+        liveLastRefreshAt = Date.now();
+        updateUpdatedAtLabel();
+
+        if (fresh.bus_sec != null && Number.isFinite(Number(fresh.bus_sec))) {
+          const newBusSec = Math.max(0, Math.round(Number(fresh.bus_sec)));
+          const newNextSec = fresh.next_bus_sec != null ? Number(fresh.next_bus_sec) : lastBusRouteData.next_bus_sec;
+          const remainDist = liveRemainDistM != null ? liveRemainDistM : Number(lastBusRouteData.distance_m || 0);
+          const buf = Number(lastBusRouteData.signal_buffer_sec ?? 20);
+          const recalc = evaluateClientCoaching(remainDist, newBusSec, buf, newNextSec);
+
+          lastBusRouteData = {
+            ...lastBusRouteData,
+            ...recalc,
+            distance_m: remainDist,
+            bus_sec: newBusSec,
+            next_bus_sec: newNextSec,
+            bus_info_updated_at: fresh.updated_at || new Date().toISOString()
+          };
+          store.set('lastBusRouteResult', JSON.stringify(lastBusRouteData));
+          startBusCountdownTicker(newBusSec);
+          applyCoachingSummaryToUI(lastBusRouteData, lastAutoMeta);
+          evaluateLivePaceStatus();
+        }
+      } catch (_) {
+        // 일시적 네트워크 오류 시 기존 1초 카운트다운 유지
+      } finally {
+        liveBusPollBusy = false;
+      }
     }
 
     async function refreshRouteNow(silent = false) {
@@ -2942,23 +3152,12 @@
       if (!silent) fitRouteMap(allPoints);
       if (liveLastPos) updateLiveUserMarkerOnMap(liveLastPos.lat, liveLastPos.lon, liveLastPos.accuracy);
 
-      // 실시간 버스 카운트다운
-      if (routeCountdownTimer) clearInterval(routeCountdownTimer);
+      // 실시간 버스 카운트다운 (1초 단위 감소 + 15초마다 BIS 실시간 동기화)
       if (data.bus_sec != null) {
-        liveRemainingBusSec = Number(data.bus_sec);
-        $('route-bus-label').textContent = autoMeta ? `첫차 (${autoMeta.busText} 소요)` : '버스 도착';
-        $('route-bus-countdown').textContent = formatSecKorean(liveRemainingBusSec);
-        routeCountdownTimer = setInterval(() => {
-          liveRemainingBusSec = Math.max(0, liveRemainingBusSec - 1);
-          $('route-bus-countdown').textContent = formatSecKorean(liveRemainingBusSec);
-          $('coach-bus-time').textContent = formatSecKorean(liveRemainingBusSec);
-          if (liveRemainingBusSec === 0) {
-            clearInterval(routeCountdownTimer);
-            if (liveNavActive) refreshRouteNow(true);
-          }
-        }, 1000);
+        $('route-bus-label').textContent = autoMeta ? `실시간 첫차 (${autoMeta.busText})` : '버스 도착';
+        startBusCountdownTicker(data.bus_sec);
       } else {
-        liveRemainingBusSec = null;
+        startBusCountdownTicker(null);
         $('route-bus-label').textContent = autoMeta ? '전체 예상' : '버스 도착';
         $('route-bus-countdown').textContent = autoMeta ? autoMeta.busText : '도착정보 없음';
       }
