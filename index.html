@@ -51,11 +51,39 @@
       70%  { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+    /* 숫자 흔들림 방지 & 버튼 터치 피드백 */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+
+    /* 실시간 내 위치 + 나침반 방향 시야각(부채꼴) 마커 */
+    .user-heading-icon { background: transparent !important; border: 0 !important; }
+    .user-heading-wrap {
+      position: relative; width: 44px; height: 44px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .user-heading-cone {
+      position: absolute; inset: 0;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .user-heading-cone svg { width: 44px; height: 44px; display: block; }
+    .user-heading-dot {
+      position: relative; z-index: 2;
+      width: 14px; height: 14px; border-radius: 999px;
+      background: #2563EB; border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.55);
+    }
+    .compass-arrow-mini {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; transition: transform 0.22s ease;
+    }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
     button:focus-visible { outline: 2px solid #6c63e8; outline-offset: 2px; }
 
     /* [SCREEN 1] 속도 측정 전용 스코핑 스타일 */
     #screen-speed {
-      --bg:#f8fafc;--ink:#1e293b;--mute:#94a3b8;--sub:#64748b;--ind:#4f46e5;--ind-bg:#eef2ff;--ind-line:#dfe5fb;--org:#f59e0b;--track:#f1f5f9;--ok:#047857;--ok-bg:#ecfdf5;--line:#e2e8f0;
+      --bg:#f5f6fa;--ink:#111827;--mute:#94a3b8;--sub:#64748b;--ind:#584cf4;--ind-bg:#eef0ff;--ind-line:#dfe2ff;--org:#f59e0b;--track:#f1f5f9;--ok:#047857;--ok-bg:#ecfdf5;--line:#e2e8f0;
       background: var(--bg);
       color: var(--ink);
       transition: background 0.45s ease;
@@ -226,6 +254,7 @@
         <span class="dot" id="dot"></span>
         <h1 id="title">내 신체 정보</h1>
         <span class="pill" id="pill">1단계</span>
+        <button type="button" onclick="goScreen('screen-home')" style="border:0;background:transparent;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;padding:4px 2px;">건너뛰기</button>
       </header>
 
       <div id="v1">
@@ -263,8 +292,8 @@
       <div id="v2" hidden>
         <main>
           <section class="info">
-            <h2>나만의 보행 및 이동 속도 등록</h2>
-            <p>획일적인 지도 앱의 시간 오차를 극복하기 위해 평소 본인의 걸음, 뛰기, 빠른 달리기의 속도를 사전 측정합니다.</p>
+            <h2>내 걸음·뛰기 속도 측정</h2>
+            <p>평소 걷기·뛰기·질주 속도를 5초씩 측정하면 나에게 딱 맞는 정류장 도착 시간을 계산해 드려요.</p>
           </section>
           <button class="ghost" id="to-body" type="button">예상 보폭 추정 (키·발 사이즈 수정)</button>
           <section class="card">
@@ -277,7 +306,7 @@
               </svg>
               <div class="val" aria-live="polite"><b id="val">0.0</b><span>km/h</span></div>
             </div>
-            <div class="chip" id="chip">상태: 측정 전</div>
+            <div class="chip" id="chip">측정 전</div>
             <p class="ref" id="ref"></p>
             <div class="tabs" role="group" aria-label="속도 프로필">
               <button data-k="walk" aria-pressed="true"></button>
@@ -286,7 +315,7 @@
             </div>
           </section>
           <section class="card">
-            <div class="head"><h3>10초 이동 테스트 실습</h3><span id="tstate">대기 중</span></div>
+            <div class="head"><h3>5초 이동 테스트</h3><span id="tstate">대기 중</span></div>
             <div class="bar"><i id="fill"></i></div>
             <button class="dark" id="go"></button>
             <div class="seg" role="group" aria-label="측정 방식">
@@ -303,7 +332,7 @@
         </main>
         <footer>
           <p class="toast" id="toast" aria-live="polite"></p>
-          <button class="cta" id="save">속도 저장 후 맞춤 탐색으로 이동
+          <button class="cta" id="save">프로필 저장하고 시작하기
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
         </footer>
@@ -327,19 +356,14 @@
 
         <div class="p-4">
           <div class="bg-white/95 rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col items-center text-center">
-            <div class="relative w-36 h-16 flex items-end justify-center mt-1">
-              <svg viewBox="0 0 200 110" class="w-full h-full overflow-visible">
-                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#584CF4" stroke-width="14" stroke-linecap="round" />
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#584CF4] to-[#7C72FF] text-white flex items-center justify-center shadow-md shadow-indigo-200/70">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              <div class="absolute bottom-0 w-8 h-8 rounded-full bg-[#EEF0FF] flex items-center justify-center text-[#584CF4]">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
-                </svg>
-              </div>
             </div>
 
-            <h2 class="text-base font-extrabold text-gray-900 mt-2">목적지를 추천해 드릴까요?</h2>
-            <p class="text-[11px] text-gray-400 mt-0.5">내 보폭·날씨·짐 무게까지 반영해 이동 시간을 예측해요</p>
+            <h2 class="text-[17px] font-extrabold text-gray-900 mt-3 tracking-tight">어디로 가실 건가요?</h2>
+            <p class="text-[11.5px] text-gray-500 mt-1">내 걸음 속도·날씨·짐 무게까지 반영해 도착 시간을 계산해요</p>
 
             <!-- 날씨·짐 복합 보정이 적용된 3단계 속도 -->
             <div class="grid grid-cols-3 gap-2 w-full mt-3.5">
@@ -364,23 +388,29 @@
             </div>
 
             <!-- 짐 유무 선택 토글 (3단계: 없음 / 가벼움 / 무거움) -->
-            <div class="w-full mt-2.5 bg-[#F8F9FE] rounded-2xl p-2.5 border border-gray-100 text-left">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-bold text-gray-700">🎒 현재 짐 상태 (보행 감속 변수)</span>
-                <span id="luggage-factor-label" class="text-[10px] font-bold text-amber-600">감속 없음</span>
+            <div class="w-full mt-3 bg-[#F8F9FE] rounded-2xl p-3 border border-gray-100 text-left">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11.5px] font-bold text-gray-800">🎒 현재 짐 상태</span>
+                <span id="luggage-factor-label" class="text-[10.5px] font-bold text-amber-600">감속 없음</span>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" onclick="setLuggage('none')" data-lug="none" class="lug-pill py-1.5 rounded-lg text-[11px] font-bold bg-[#584CF4] text-white transition">없음 (100%)</button>
-                <button type="button" onclick="setLuggage('light')" data-lug="light" class="lug-pill py-1.5 rounded-lg text-[11px] font-bold bg-white border border-gray-200 text-gray-600 transition">가벼움 (-5~10%)</button>
-                <button type="button" onclick="setLuggage('heavy')" data-lug="heavy" class="lug-pill py-1.5 rounded-lg text-[11px] font-bold bg-white border border-gray-200 text-gray-600 transition">무거움 (-10~25%)</button>
+                <button type="button" onclick="setLuggage('none')" data-lug="none" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-[#584CF4] text-white transition flex flex-col items-center leading-tight">
+                  <span>없음</span><span class="text-[9.5px] opacity-80 mt-0.5">100%</span>
+                </button>
+                <button type="button" onclick="setLuggage('light')" data-lug="light" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 transition flex flex-col items-center leading-tight">
+                  <span>가벼움</span><span class="text-[9.5px] opacity-75 mt-0.5">-5~10%</span>
+                </button>
+                <button type="button" onclick="setLuggage('heavy')" data-lug="heavy" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 transition flex flex-col items-center leading-tight">
+                  <span>무거움</span><span class="text-[9.5px] opacity-75 mt-0.5">-10~25%</span>
+                </button>
               </div>
             </div>
 
             <!-- 전력질주 최대 허용 시간 설정 -->
-            <div class="w-full mt-2.5 bg-[#F8F9FE] rounded-2xl p-2.5 border border-gray-100 text-left">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-bold text-gray-700">🛡️ 안전장치: 전력질주 허용 한계</span>
-                <span id="sprint-limit-label" class="text-[11px] font-extrabold text-[#584CF4]">2분 초과 시 다음 버스</span>
+            <div class="w-full mt-2.5 bg-[#F8F9FE] rounded-2xl p-3 border border-gray-100 text-left">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11.5px] font-bold text-gray-800">🛡️ 전력질주 허용 시간</span>
+                <span id="sprint-limit-label" class="text-[10.5px] font-extrabold text-[#584CF4]">2분 초과 시 다음 버스</span>
               </div>
               <div class="grid grid-cols-4 gap-1.5">
                 <button type="button" onclick="setMaxSprintMin(1)" data-sprint-min="1" class="sprint-pill py-1 rounded-lg text-[11px] font-bold bg-white border border-gray-200 text-gray-600 transition">1분</button>
@@ -448,7 +478,7 @@
           </button>
           <button type="button" id="start-chip-map" onclick="openStartLocationPicker()"
                   class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-indigo-50 text-[#584CF4] border border-indigo-200 text-[10px] font-bold hover:bg-indigo-100 transition">
-            🗺️ 지도에서 찍기
+            🗺️ 출발지 찍기
           </button>
           <button type="button" id="start-chip-cnu-main" onclick="selectStartPreset('cnu-main')"
                   class="start-preset-chip whitespace-nowrap px-2 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-semibold hover:bg-gray-200 transition">
@@ -488,7 +518,7 @@
             💻 팀플·콘센트 많은 곳
           </button>
           <button onclick="openDestinationPicker()" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-gray-100 border border-gray-200 text-[11px] font-semibold text-gray-700 hover:bg-gray-200 transition">
-            📍 지도에서 직접 찍기
+            📍 목적지 직접 찍기
           </button>
         </div>
         <form onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
@@ -561,7 +591,7 @@
 
       <div class="p-4 bg-white border-t border-gray-100 space-y-2">
         <button onclick="openAutoRouteScreen()" class="w-full py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-sm font-bold shadow-md shadow-indigo-200 transition flex items-center justify-center gap-1">
-          <span>⚡ 도보·버스 자동 비교 후 빠른 경로 안내</span>
+          <span>⚡ 빠른 경로 안내 시작</span>
         </button>
         <p class="text-[10px] text-center text-gray-500">실시간 안내 중 버스 도착정보는 15초마다, 전체 경로 예상시간은 60초마다 갱신됩니다.</p>
         <div class="grid grid-cols-2 gap-2">
@@ -634,6 +664,15 @@
           </div>
         </div>
 
+        <!-- 지도 좌측 하단 실시간 내 방향(나침반) 체크 배지 -->
+        <button id="route-heading-pill" type="button" onclick="requestCompassPermissionOrCycle()"
+                class="absolute bottom-5 left-2.5 z-10 px-2.5 py-1.5 rounded-xl bg-white/95 backdrop-blur border border-gray-200 shadow-md text-[10.5px] font-bold text-gray-800 flex items-center gap-1.5 transition max-w-[225px]">
+          <span id="route-heading-arrow" class="compass-arrow-mini text-[#584CF4]">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor"><path d="M12 2L19 21L12 17L5 21L12 2Z"/></svg>
+          </span>
+          <span id="route-heading-text" class="truncate">방향 확인 중 · 탭해 켜기</span>
+        </button>
+
         <!-- 지도 우측 하단 실시간 조작 버튼 -->
         <div class="absolute bottom-5 right-2.5 z-10 flex flex-col gap-1.5">
           <button id="route-follow-btn" type="button" onclick="recenterLiveMap()" title="내 현재 위치 따라가기"
@@ -648,7 +687,8 @@
       </div>
 
       <!-- 하단 실시간 이동속도·지각 경고 + TMAP 단계별 도보 안내 -->
-      <div class="bg-white p-3.5 rounded-t-3xl -mt-3 relative z-10 shadow-lg border-t border-gray-100 space-y-2 shrink-0 max-h-[355px] overflow-y-auto no-scrollbar">
+      <div class="bg-white px-3.5 pt-2.5 pb-3.5 rounded-t-3xl -mt-3 relative z-10 shadow-xl border-t border-gray-100 space-y-2.5 shrink-0 max-h-[345px] overflow-y-auto no-scrollbar">
+        <div class="w-9 h-1 rounded-full bg-gray-200 mx-auto"></div>
         <!-- 실시간 안내 상태 & 현재 이동속도 계기판 -->
         <div class="bg-[#F8F9FE] rounded-2xl p-2.5 border border-indigo-100 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -741,7 +781,7 @@
               </div>
             </div>
             <h2 id="coach-title" class="text-sm font-extrabold leading-snug">
-              가볍게 뛰셔야합니다! 본인의 뛰는 속도로 전환하세요!
+              가볍게 뛰셔야 합니다! 본인의 뛰는 속도로 전환하세요!
             </h2>
             <p id="coach-desc" class="text-[11px] text-white/95 mt-1 leading-relaxed">
               버스 도착까지 6분 남았으나 현재 도보 속도 시 8분 소요 예상됩니다.
@@ -760,6 +800,13 @@
             </div>
             <div class="relative w-full h-44 rounded-xl overflow-hidden bg-[#EBF1F6] border border-gray-100">
               <div id="coach-leaflet-map" class="w-full h-full z-0"></div>
+              <button id="coach-heading-pill" type="button" onclick="requestCompassPermissionOrCycle()"
+                      class="absolute bottom-2 left-2 z-10 px-2 py-1 rounded-lg bg-white/95 backdrop-blur border border-gray-200 shadow text-[10px] font-bold text-gray-800 flex items-center gap-1 max-w-[230px]">
+                <span id="coach-heading-arrow" class="compass-arrow-mini text-[#584CF4]">
+                  <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M12 2L19 21L12 17L5 21L12 2Z"/></svg>
+                </span>
+                <span id="coach-heading-text" class="truncate">방향 확인 중</span>
+              </button>
             </div>
             <div class="bg-[#F8F9FE] rounded-xl px-2.5 py-2 border border-indigo-100 flex items-center gap-2">
               <span class="text-xs shrink-0">🧭</span>
@@ -839,13 +886,13 @@
             </div>
           </div>
 
-          <!-- 실내 발표 시연용 시뮬레이션 모드 -->
-          <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold text-gray-500">시뮬레이션 모드 전환 (발표 시연용)</p>
+          <!-- 발표 시연용 시뮬레이션 (평소에는 접어 깔끔한 실사용 UI 유지) -->
+          <details class="bg-white/95 rounded-2xl p-3 shadow-sm border border-gray-100">
+            <summary class="flex items-center justify-between text-[11px] font-bold text-gray-500">
+              <span>🛠️ 시연용 상황 시뮬레이션 (펼치기)</span>
               <span id="coach-limit-chip" class="text-[10px] font-bold text-[#584CF4]">질주 한계: 2분</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
+            </summary>
+            <div class="grid grid-cols-2 gap-1.5 mt-2.5">
               <button onclick="setSimMode('urgent', null, true)" id="sim-urgent" class="py-2 px-1 rounded-xl bg-rose-50 border-2 border-rose-400 text-rose-600 text-[11px] font-extrabold transition">
                 긴급 (뛰어야 함)
               </button>
@@ -859,16 +906,16 @@
                 지연 (다음 버스)
               </button>
             </div>
-          </div>
+          </details>
         </div>
       </div>
 
-      <div class="p-4 bg-white border-t border-gray-100 space-y-2">
-        <button onclick="openArrivalModal()" class="w-full py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-xs font-bold shadow-sm transition">
-          🎉 버스 탑승 및 목적지 도착 완료
+      <div class="p-3.5 bg-white border-t border-gray-100 grid grid-cols-3 gap-2 shrink-0">
+        <button onclick="goScreen('screen-route')" class="py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">
+          &lt; 경로 지도
         </button>
-        <button onclick="goScreen('screen-speed')" class="w-full py-2.5 rounded-xl bg-[#181B24] hover:bg-gray-800 text-white text-xs font-bold transition">
-          &lt; 속도 측정으로 돌아가기
+        <button onclick="openArrivalModal()" class="col-span-2 py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-xs font-bold shadow-md shadow-indigo-200 transition">
+          🎉 탑승 및 도착 완료
         </button>
       </div>
     </div>
@@ -908,7 +955,7 @@
 
           <!-- 실측 데이터 입력 폼 (횡단보도 수 포함) -->
           <form onsubmit="submitExperimentLog(event)" class="bg-white/95 rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2.5 text-xs">
-            <p class="font-bold text-gray-800">📝 대학생 실측 주행 데이터 추가</p>
+            <p class="font-bold text-gray-800">📝 실측 이동 데이터 기록</p>
             <input id="exp-label" type="text" placeholder="구간명 (예: 공학5호관 → 충대농대입구)" required class="w-full bg-gray-100 rounded-xl px-3 py-2 outline-none" />
             <div class="grid grid-cols-3 gap-1.5">
               <input id="exp-dist" type="number" min="1" placeholder="거리(m)" required class="bg-gray-100 rounded-xl px-2.5 py-2 outline-none" />
@@ -1070,6 +1117,12 @@
     let liveStepListenerOn = false;
     let liveAutoRefreshBusy = false;
     let autoRouteRefreshTimer = null;
+    // 실시간 사용자 방향(나침반/GPS 헤딩) 상태
+    let liveHeadingDeg = null;
+    let liveHeadingSource = 'none'; // 'compass' | 'gps' | 'sim' | 'none'
+    let liveTargetBearingDeg = null;
+    let compassListening = false;
+    let prevPosForBearing = null;
     const AUTO_ROUTE_REFRESH_MS = 60000;
 
     function requestCurrentPosition() {
@@ -1201,7 +1254,7 @@
     // =========================================================================
     // [PART 1] 속도 측정 & 환경 보정 모듈
     // =========================================================================
-    const MAX = 15, TEST_S = 10;
+    const MAX = 15, TEST_S = 5;
     const INFO = {
       walk:   {name: "걸음", verb: "걸어주세요!"},
       run:    {name: "뛰기", verb: "뛰어주세요!"},
@@ -1487,8 +1540,8 @@
       document.querySelectorAll(".lug-pill").forEach(btn => {
         const v = btn.dataset.lug;
         btn.className = v === luggage
-          ? "lug-pill py-1.5 rounded-lg text-[11px] font-bold bg-[#584CF4] text-white transition"
-          : "lug-pill py-1.5 rounded-lg text-[11px] font-bold bg-white border border-gray-200 text-gray-600 transition";
+          ? "lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-[#584CF4] text-white shadow-sm transition flex flex-col items-center leading-tight"
+          : "lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 transition flex flex-col items-center leading-tight";
       });
 
       const lbl = $("luggage-factor-label");
@@ -1566,14 +1619,14 @@
       $("val").textContent = v.toFixed(1);
       const f = Math.max(6, Math.min(100, v / MAX * 100));
       $("arc").setAttribute("stroke-dasharray", "0 6 " + (f - 6) + " 200");
-      $("chip").textContent = measured.includes(sel) ? "상태: 측정 완료 및 최적화됨" : "상태: 측정 전";
+      $("chip").textContent = measured.includes(sel) ? "측정 완료" : "측정 전";
       $("ref").textContent = est ? "신체 정보 기준 예상: 약 " + est.speeds[sel].toFixed(1) + "km/h" : "";
       document.querySelectorAll("#screen-speed .tabs button").forEach(b => {
         const k = b.dataset.k;
         b.textContent = INFO[k].name + " (" + shownVal(k).toFixed(1) + ")";
         b.setAttribute("aria-pressed", String(k === sel));
       });
-      if(phase === "idle") $("go").textContent = INFO[sel].name + " 속도 측정 시작 (10초)";
+      if(phase === "idle") $("go").textContent = INFO[sel].name + " 속도 측정 시작 (5초)";
     }
 
     function renderMethod(){
@@ -1746,7 +1799,7 @@
 
     function confirmManual(){
       const d = parseFloat($("mdist").value);
-      if(!(d >= 0.5 && d <= 150)){ $("toast").textContent = "이동 거리를 0.5~150m 사이로 입력해 주세요."; return; }
+      if(!(d >= 0.5 && d <= 80)){ $("toast").textContent = "이동 거리를 0.5~80m 사이로 입력해 주세요."; return; }
       $("manual").hidden = true;
       applyResult(d / TEST_S * 3.6, TEST_S + "초 동안 " + d.toFixed(1) + "m 이동");
     }
@@ -1798,13 +1851,13 @@
       if(method === "manual"){
         resetUI();
         $("manual").hidden = false; $("mdist").value = ""; $("mdist").focus();
-        $("toast").textContent = "10초 동안 이동한 거리(m)를 입력해 주세요. (걸음 수 × 보폭 등 활용)";
+        $("toast").textContent = "5초 동안 이동한 거리(m)를 입력해 주세요. (걸음 수 × 보폭 등 활용)";
         return;
       }
       if(method === "step"){
         const usedSteps = stepCount;
         resetUI();
-        if(usedSteps < 3){
+        if(usedSteps < 2){
           $("toast").textContent = `걸음이 충분히 감지되지 않았어요(${usedSteps}걸음). 폰을 쥔 손을 자연스럽게 흔들며 다시 걸어주세요.`;
           return;
         }
@@ -1821,7 +1874,7 @@
       if(used.length < 2){ $("toast").textContent = "GPS 신호가 약했어요. 야외에서 다시 측정해 주세요."; return; }
       const first = used[0], last = used[used.length - 1];
       const dt = (last.t - first.t) / 1000;
-      if(dt < 6){ $("toast").textContent = "GPS 신호가 약했어요. 야외에서 다시 측정해 주세요."; return; }
+      if(dt < 3){ $("toast").textContent = "GPS 신호가 약했어요. 야외에서 다시 측정해 주세요."; return; }
       const d = haversine(first, last);
       const v = d / dt * 3.6;
       if(v < 0.5){ $("toast").textContent = "이동이 거의 감지되지 않았어요. 다시 측정해 주세요."; return; }
@@ -2216,6 +2269,196 @@
       }
     }
 
+    function buildDirectionalUserIcon(headingDeg) {
+      const hasHeading = typeof headingDeg === 'number' && Number.isFinite(headingDeg);
+      const coneHtml = hasHeading
+        ? `<div class="user-heading-cone" style="transform: rotate(${Math.round(headingDeg)}deg);">
+             <svg viewBox="0 0 44 44" aria-hidden="true">
+               <defs>
+                 <radialGradient id="beamGrad" cx="50%" cy="50%" r="50%">
+                   <stop offset="0%" stop-color="#2563EB" stop-opacity="0.45"/>
+                   <stop offset="100%" stop-color="#2563EB" stop-opacity="0.02"/>
+                 </radialGradient>
+               </defs>
+               <path d="M22 22 L9 5 A22 22 0 0 1 35 5 Z" fill="url(#beamGrad)"/>
+               <path d="M22 4 L26 12 L22 10 L18 12 Z" fill="#2563EB"/>
+             </svg>
+           </div>`
+        : '';
+      return L.divIcon({
+        className: 'user-heading-icon',
+        html: `<div class="user-heading-wrap">${coneHtml}<div class="user-heading-dot"></div></div>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
+      });
+    }
+
+    function computeBearingDeg(from, to) {
+      const rad = Math.PI / 180;
+      const lat1 = from.lat * rad, lat2 = to.lat * rad;
+      const dLon = (to.lon - from.lon) * rad;
+      const y = Math.sin(dLon) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function headingToKoreanCardinal(deg) {
+      const dirs = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+      return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+    }
+
+    function normalizeAngleDiff(targetDeg, currentDeg) {
+      return ((targetDeg - currentDeg + 540) % 360) - 180;
+    }
+
+    function getNextWaypointBearing(me) {
+      const data = lastBusRouteData || liveActiveWalkData;
+      if (!data || !me) return null;
+      const pts = (Array.isArray(data.route_coordinates) ? data.route_coordinates : [])
+        .filter(p => Array.isArray(p) && p.length >= 2)
+        .map(p => ({ lat: Number(p[1]), lon: Number(p[0]) }))
+        .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+      if (pts.length >= 2) {
+        let bestIdx = 0, bestD = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const d = haversine(me, pts[i]);
+          if (d < bestD) { bestD = d; bestIdx = i; }
+        }
+        // 가장 가까운 점보다 15m 이상 앞선 다음 웨이포인트를 목표 방향으로 사용
+        let targetPt = pts[pts.length - 1];
+        for (let i = bestIdx + 1; i < pts.length; i++) {
+          if (haversine(me, pts[i]) >= 15) { targetPt = pts[i]; break; }
+        }
+        return computeBearingDeg(me, targetPt);
+      }
+      if (lastBusRouteData?.boarding_stop && Number.isFinite(Number(lastBusRouteData.boarding_stop.latitude))) {
+        return computeBearingDeg(me, {
+          lat: Number(lastBusRouteData.boarding_stop.latitude),
+          lon: Number(lastBusRouteData.boarding_stop.longitude)
+        });
+      }
+      return computeBearingDeg(me, {
+        lat: Number(selectedCafe.lat) || 36.3548,
+        lon: Number(selectedCafe.lng) || 127.3415
+      });
+    }
+
+    function updateHeadingUI() {
+      const hasH = typeof liveHeadingDeg === 'number' && Number.isFinite(liveHeadingDeg);
+      const refPos = liveLastPos || (lastRouteCoords ? { lat: lastRouteCoords.start_lat, lon: lastRouteCoords.start_lon } : null);
+      liveTargetBearingDeg = refPos ? getNextWaypointBearing(refPos) : null;
+
+      let text = '방향 확인 중 · 탭해 켜기';
+      let pillTone = 'bg-white/95 border-gray-200 text-gray-800';
+      let arrowRot = 0;
+
+      if (hasH) {
+        const card = headingToKoreanCardinal(liveHeadingDeg);
+        arrowRot = Math.round(liveHeadingDeg);
+        if (liveTargetBearingDeg != null) {
+          const diff = normalizeAngleDiff(liveTargetBearingDeg, liveHeadingDeg);
+          const absDiff = Math.abs(diff);
+          if (absDiff <= 30) {
+            text = `${card}쪽 · 정면 방향 일치`;
+            pillTone = 'bg-emerald-50/95 border-emerald-300 text-emerald-900';
+          } else if (absDiff > 135) {
+            text = `${card}쪽 · 반대 방향! 뒤로 도세요`;
+            pillTone = 'bg-rose-600 border-rose-700 text-white';
+          } else if (diff > 0) {
+            text = `${card}쪽 · 오른쪽 ${Math.round(absDiff)}° 회전`;
+            pillTone = 'bg-amber-50/95 border-amber-300 text-amber-900';
+          } else {
+            text = `${card}쪽 · 왼쪽 ${Math.round(absDiff)}° 회전`;
+            pillTone = 'bg-amber-50/95 border-amber-300 text-amber-900';
+          }
+        } else {
+          text = `현재 방향: ${card}쪽 (${Math.round(liveHeadingDeg)}°)`;
+        }
+      }
+
+      [
+        ['route-heading-pill', 'route-heading-arrow', 'route-heading-text', 'absolute bottom-5 left-2.5 z-10 px-2.5 py-1.5 rounded-xl backdrop-blur border shadow-md text-[10.5px] font-bold flex items-center gap-1.5 transition max-w-[225px]'],
+        ['coach-heading-pill', 'coach-heading-arrow', 'coach-heading-text', 'absolute bottom-2 left-2 z-10 px-2 py-1 rounded-lg backdrop-blur border shadow text-[10px] font-bold flex items-center gap-1 max-w-[230px]']
+      ].forEach(([pillId, arrowId, textId, baseCls]) => {
+        const pill = $(pillId);
+        const arrow = $(arrowId);
+        const txt = $(textId);
+        if (pill) pill.className = `${baseCls} ${pillTone}`;
+        if (arrow) {
+          arrow.style.transform = `rotate(${arrowRot}deg)`;
+          arrow.style.color = pillTone.includes('text-white') ? '#FFFFFF' : '#584CF4';
+        }
+        if (txt) txt.textContent = text;
+      });
+
+      // 두 지도의 사용자 마커 시야각 콘 즉시 회전
+      if (liveUserMarker && hasH) {
+        liveUserMarker.setIcon(buildDirectionalUserIcon(liveHeadingDeg));
+      }
+      if (coachUserMarker && hasH) {
+        coachUserMarker.setIcon(buildDirectionalUserIcon(liveHeadingDeg));
+      }
+    }
+
+    function onDeviceHeading(e) {
+      let deg = null;
+      if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
+        deg = e.webkitCompassHeading;
+      } else if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
+        deg = (360 - e.alpha) % 360;
+      }
+      if (deg == null) return;
+      // 각도 0/360 경계 부드러운 스무딩
+      if (liveHeadingDeg == null || liveHeadingSource !== 'compass') {
+        liveHeadingDeg = (deg + 360) % 360;
+      } else {
+        const diff = normalizeAngleDiff(deg, liveHeadingDeg);
+        liveHeadingDeg = (liveHeadingDeg + diff * 0.35 + 360) % 360;
+      }
+      liveHeadingSource = 'compass';
+      updateHeadingUI();
+    }
+
+    function startCompassTracking() {
+      if (compassListening) return;
+      if (typeof DeviceOrientationEvent === 'undefined') return;
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') return; // iOS는 사용자 탭으로 요청
+      window.addEventListener('deviceorientationabsolute', onDeviceHeading, true);
+      window.addEventListener('deviceorientation', onDeviceHeading, true);
+      compassListening = true;
+    }
+
+    function stopCompassTracking() {
+      if (!compassListening) return;
+      window.removeEventListener('deviceorientationabsolute', onDeviceHeading, true);
+      window.removeEventListener('deviceorientation', onDeviceHeading, true);
+      compassListening = false;
+    }
+
+    async function requestCompassPermissionOrCycle() {
+      // iOS Safari 나침반 권한 요청
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm === 'granted' && !compassListening) {
+            window.addEventListener('deviceorientation', onDeviceHeading, true);
+            compassListening = true;
+            return;
+          }
+        } catch (_) {}
+      }
+      startCompassTracking();
+      // PC 등 나침반 센서가 없는 환경에서는 탭할 때 45도씩 방향 시뮬레이션 확인 가능
+      if (liveHeadingSource !== 'compass') {
+        liveHeadingDeg = liveHeadingDeg == null ? 0 : (liveHeadingDeg + 45) % 360;
+        liveHeadingSource = 'sim';
+        if (!liveLastPos && lastRouteCoords) {
+          updateLiveUserMarkerOnMap(lastRouteCoords.start_lat, lastRouteCoords.start_lon, 15);
+        }
+        updateHeadingUI();
+      }
+    }
+
     function updateLiveUserMarkerOnMap(lat, lon, accuracy) {
       if (!miniMap) return;
       const latlng = [lat, lon];
@@ -2225,22 +2468,20 @@
           color: '#3B82F6',
           weight: 1,
           fillColor: '#3B82F6',
-          fillOpacity: 0.14
+          fillOpacity: 0.12
         }).addTo(miniMap);
       } else {
         liveUserAccuracyCircle.setLatLng(latlng);
         liveUserAccuracyCircle.setRadius(Math.min(Math.max(accuracy || 15, 8), 80));
       }
       if (!liveUserMarker) {
-        liveUserMarker = L.circleMarker(latlng, {
-          radius: 8,
-          color: '#FFFFFF',
-          weight: 3,
-          fillColor: '#2563EB',
-          fillOpacity: 1
+        liveUserMarker = L.marker(latlng, {
+          icon: buildDirectionalUserIcon(liveHeadingDeg),
+          zIndexOffset: 500
         }).bindTooltip('내 실시간 위치').addTo(miniMap);
       } else {
         liveUserMarker.setLatLng(latlng);
+        liveUserMarker.setIcon(buildDirectionalUserIcon(liveHeadingDeg));
       }
       if (liveNavFollowMap && $('screen-route').classList.contains('active')) {
         miniMap.panTo(latlng, { animate: true, duration: 0.5 });
@@ -2291,15 +2532,13 @@
         coachUserAccuracyCircle.setRadius(Math.min(Math.max(accuracy || 15, 8), 80));
       }
       if (!coachUserMarker) {
-        coachUserMarker = L.circleMarker(latlng, {
-          radius: 7,
-          color: '#FFFFFF',
-          weight: 3,
-          fillColor: '#2563EB',
-          fillOpacity: 1
+        coachUserMarker = L.marker(latlng, {
+          icon: buildDirectionalUserIcon(liveHeadingDeg),
+          zIndexOffset: 500
         }).bindTooltip('내 실시간 위치').addTo(coachMap);
       } else {
         coachUserMarker.setLatLng(latlng);
+        coachUserMarker.setIcon(buildDirectionalUserIcon(liveHeadingDeg));
       }
       if (coachFollowMap && $('screen-coach').classList.contains('active')) {
         coachMap.panTo(latlng, { animate: true, duration: 0.5 });
@@ -2752,6 +2991,7 @@
         window.removeEventListener('devicemotion', onLiveNavMotion);
         liveStepListenerOn = false;
       }
+      stopCompassTracking();
       liveNavActive = false;
       coachLiveOn = false;
       updateLiveNavToggleUI();
@@ -2804,6 +3044,10 @@
         }
       }, 15000);
 
+      // 나침반(방향) 센서 자동 시작
+      startCompassTracking();
+      updateHeadingUI();
+
       // 실내 걸음 센서 보조 리스너 (권한 불필요 브라우저에서 자동 동작)
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
         window.addEventListener('devicemotion', onLiveNavMotion);
@@ -2821,8 +3065,19 @@
           const c = pos.coords;
           if (c.accuracy > 60) return;
           const me = { lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, t: pos.timestamp || Date.now() };
+          if (liveHeadingSource !== 'compass') {
+            if (typeof c.heading === 'number' && Number.isFinite(c.heading) && c.heading >= 0 && (c.speed || 0) > 0.3) {
+              liveHeadingDeg = c.heading;
+              liveHeadingSource = 'gps';
+            } else if (prevPosForBearing && haversine(prevPosForBearing, me) >= 2.5) {
+              liveHeadingDeg = computeBearingDeg(prevPosForBearing, me);
+              liveHeadingSource = 'gps';
+            }
+          }
+          prevPosForBearing = me;
           liveLastPos = me;
           updateLiveUserMarkerOnMap(me.lat, me.lon, me.accuracy);
+          updateHeadingUI();
           updateLiveSpeedFromGps(pos);
 
           const isBusMode = Boolean(lastBusRouteData && lastBusRouteData.coaching_status !== 'no_direct');
@@ -3483,7 +3738,7 @@
         $('sim-sprint').classList.add('border-2', 'border-indigo-600');
       } else if (mode === 'urgent') {
         banner.className = "bg-[#F59E0B] text-white rounded-2xl p-4 shadow-md transition-colors duration-300";
-        title.textContent = realData?.coaching_title || "가볍게 뛰셔야합니다! 본인의 뛰는 속도로 전환하세요!";
+        title.textContent = realData?.coaching_title || "가볍게 뛰셔야 합니다! 본인의 뛰는 속도로 전환하세요!";
         if (realData && realData.bus_sec != null) {
           const effRun = Number(realData.effective_run_speed_kmh || eff.run);
           desc.textContent = `${w.icon} ${w.label} · ${l.label} 기준 버스 ${realData.bus_sec}초 남음 · 뛰기(${effRun.toFixed(1)}km/h) 시 ${realData.run_time_sec}초 도착!`;

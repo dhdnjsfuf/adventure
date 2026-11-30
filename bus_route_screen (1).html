@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>맞춤 버스 경로 안내</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root{--ink:#20243a;--sub:#737991;--muted:#9298aa;--line:#e8eaf2;--bg:#f5f6fb;--card:#fff;--primary:#5b56d6;--primary-soft:#eeedff;--green:#148566;--green-soft:#e7f7f1;--amber:#9b6410;--amber-soft:#fff5df;--shadow:0 8px 28px rgba(31,38,75,.07)}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+    .app{max-width:520px;min-height:100vh;margin:0 auto;padding:0 16px 28px}
+    header{display:flex;align-items:center;gap:12px;padding:20px 4px 17px}
+    .back{border:0;background:#fff;width:40px;height:40px;border-radius:14px;font-size:25px;color:var(--ink);box-shadow:0 2px 10px #20243a10;cursor:pointer}
+    .headtxt{flex:1}.eyebrow{font-size:11px;color:var(--primary);font-weight:800;letter-spacing:.09em}.title{font-size:20px;font-weight:800;margin:2px 0 0}
+    .badge{font-size:11px;font-weight:750;color:var(--green);background:var(--green-soft);padding:7px 10px;border-radius:999px}
+    .summary{background:linear-gradient(135deg,#625de0,#4b46c6);color:#fff;border-radius:23px;padding:20px;box-shadow:0 12px 28px #5550cc35}
+    .summary-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.route-title{font-size:19px;font-weight:800;line-height:1.35}.route-sub{font-size:13px;opacity:.85;margin-top:5px}.bus-icon{width:42px;height:42px;border-radius:14px;background:#ffffff25;display:grid;place-items:center;font-size:22px;flex:none}
+    .coach-pill{margin-top:12px;background:#ffffff20;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.metric{border-top:1px solid #ffffff40;padding-top:11px}.metric span{display:block;font-size:11px;opacity:.78}.metric strong{display:block;font-size:17px;margin-top:3px;font-variant-numeric:tabular-nums}
+    .section{margin-top:16px;background:var(--card);border:1px solid #edf0f6;border-radius:21px;padding:17px;box-shadow:var(--shadow)}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.section-head h2{font-size:15px;margin:0;font-weight:800}.small{font-size:11px;color:var(--muted)}
+    #map{height:270px;border-radius:16px;background:#edf0f6;overflow:hidden;z-index:0}.map-note{font-size:11px;color:var(--muted);margin:9px 2px 0;line-height:1.5}
+    .stops{display:grid;grid-template-columns:22px 1fr;column-gap:11px;row-gap:0}.rail{display:flex;flex-direction:column;align-items:center}.dot{width:12px;height:12px;border-radius:50%;border:3px solid var(--primary);background:#fff;z-index:1}.dot.end{border-color:#f08c39}.rail-line{width:2px;flex:1;min-height:31px;background:linear-gradient(var(--primary),#d6d8e8)}
+    .stop{padding:0 0 18px}.stop:last-child{padding-bottom:0}.stop-label{font-size:10px;color:var(--muted);font-weight:750}.stop-name{font-size:14px;font-weight:800;margin-top:3px}.stop-meta{font-size:11px;color:var(--sub);margin-top:4px}
+    .bus-between{margin:1px 0 16px 33px;background:#f8f8fc;border:1px solid var(--line);border-radius:13px;padding:11px 12px;display:flex;align-items:center;gap:10px}.bus-pill{background:var(--primary-soft);color:var(--primary);font-weight:850;font-size:12px;padding:6px 9px;border-radius:9px;white-space:nowrap}.between-text{font-size:12px;color:var(--sub);line-height:1.45}
+    .notice{display:none;margin-top:13px;background:var(--amber-soft);color:var(--amber);border-radius:13px;padding:11px 12px;font-size:12px;line-height:1.55}.notice.show{display:block}
+    .steps{list-style:none;margin:0;padding:0;display:grid;gap:0}.steps li{position:relative;padding:0 0 13px 25px;color:#40465d;font-size:13px;line-height:1.55}.steps li:last-child{padding-bottom:0}.steps li:before{content:"";position:absolute;left:2px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--primary)}.steps li:not(:last-child):after{content:"";position:absolute;left:6px;top:17px;bottom:0;width:2px;background:#deddf8}
+    .steps.dest li:before{background:var(--green)}.steps.dest li:not(:last-child):after{background:#b7ebda}
+    .empty{color:var(--muted);font-size:12px;line-height:1.6;text-align:center;padding:18px 8px}
+    .footnote{margin:14px 5px 0;color:var(--muted);font-size:11px;line-height:1.55;text-align:center}
+    .leaflet-control-attribution{font-size:9px!important}
+    @media(min-width:700px){.app{padding-top:10px}.summary{padding:24px}.section{padding:20px}#map{height:330px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <button class="back" type="button" aria-label="뒤로" onclick="history.back()">‹</button>
+      <div class="headtxt"><div class="eyebrow">PERSONAL ROUTE</div><h1 class="title">맞춤 버스 경로 상세</h1></div>
+      <span class="badge" id="freshBadge">정보 대기</span>
+    </header>
+
+    <section class="summary" aria-live="polite">
+      <div class="summary-top">
+        <div>
+          <div class="route-title" id="summaryTitle">경로 정보를 불러오면 안내가 표시됩니다</div>
+          <div class="route-sub" id="summarySub">출발지에서 목적지까지의 전체 보행·버스 경로</div>
+        </div>
+        <div class="bus-icon" aria-hidden="true">🚌</div>
+      </div>
+      <div class="coach-pill" id="coachBanner" style="display:none"></div>
+      <div class="metrics">
+        <div class="metric"><span>탑승 정류장까지</span><strong id="distanceValue">—</strong></div>
+        <div class="metric"><span>예상 도보(신호포함)</span><strong id="walkTimeValue">—</strong></div>
+        <div class="metric"><span>버스 도착까지</span><strong id="busTimeValue">—</strong></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>전체 경로 지도</h2><span class="small" id="mapStatus">경로 대기 중</span></div>
+      <div id="map" role="img" aria-label="출발지에서 탑승 정류장, 버스 구간, 목적지까지의 경로 지도"></div>
+      <p class="map-note">보라선: 탑승 전 도보 · 파란 점선: 버스 경유 정류소 연결 · 초록선: 하차 후 목적지 도보</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>탑승 및 환경 보정 정보</h2><span class="small" id="crosswalkValue">횡단보도 —</span></div>
+      <div class="stops">
+        <div class="rail"><span class="dot"></span><span class="rail-line"></span></div>
+        <div class="stop"><div class="stop-label">탑승 정류장</div><div class="stop-name" id="boardingName">정류소 정보 대기 중</div><div class="stop-meta" id="boardingMeta"></div></div>
+      </div>
+      <div class="bus-between"><span class="bus-pill" id="routeNumber">버스</span><span class="between-text" id="busInfoText">유효한 실시간 도착정보가 표시됩니다.</span></div>
+      <div class="stops">
+        <div class="rail"><span class="dot end"></span></div>
+        <div class="stop"><div class="stop-label">하차 정류장</div><div class="stop-name" id="alightingName">목적지 주변 노선 정보 대기 중</div><div class="stop-meta" id="alightingMeta"></div></div>
+      </div>
+      <div class="notice" id="fallbackNotice"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>탑승 전 도보 안내</h2><span class="small" id="instructionCount"></span></div>
+      <ol class="steps" id="instructions"><li class="empty">TMAP 경로 안내가 준비되면 여기에 단계별 안내가 나타납니다.</li></ol>
+    </section>
+
+    <section class="section" id="destWalkSection" style="display:none">
+      <div class="section-head"><h2>하차 후 목적지 도보 안내</h2><span class="small" id="destWalkMeta"></span></div>
+      <ol class="steps dest" id="destInstructions"></ol>
+    </section>
+
+    <p class="footnote">도보시간은 개인 보행 속도, 날씨·짐 감속, 횡단보도 신호 대기를 반영한 추정치입니다. 현장 안전을 최우선으로 이동하세요.</p>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const map = L.map('map', {scrollWheelZoom:false, zoomControl:true}).setView([36.3504,127.3845], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    let mapLayers = [];
+    let busTimer = null;
+    let busPollTimer = null;
+    let activeRouteData = null;
+    let busSecondsAtLoad = null;
+    let loadedAt = null;
+
+    const text = (id, value) => { document.getElementById(id).textContent = value; };
+    const formatDuration = seconds => {
+      if (!Number.isFinite(Number(seconds)) || Number(seconds) < 0) return '—';
+      const total = Math.ceil(Number(seconds));
+      const minutes = Math.floor(total / 60);
+      const remaining = total % 60;
+      return minutes > 0 ? `${minutes}분 ${String(remaining).padStart(2,'0')}초` : `${remaining}초`;
+    };
+    const toLatLngs = coords => (Array.isArray(coords) ? coords : [])
+      .filter(p => Array.isArray(p) && p.length >= 2)
+      .map(p => [Number(p[1]), Number(p[0])]);
+
+    async function pollLiveBusDetail() {
+      if (!activeRouteData || !activeRouteData.boarding_stop || !activeRouteData.boarding_stop.ars_id) return;
+      const firstLeg = Array.isArray(activeRouteData.legs) && activeRouteData.legs.length ? activeRouteData.legs[0] : null;
+      const routeCd = firstLeg?.route_cd || (activeRouteData.route_cd !== 'transfer' ? activeRouteData.route_cd : '');
+      const routeNo = firstLeg?.route_no || activeRouteData.route_no || '';
+      const q = new URLSearchParams({ ars_id: String(activeRouteData.boarding_stop.ars_id) });
+      if (routeCd) q.set('route_cd', String(routeCd));
+      if (routeNo) q.set('route_no', String(routeNo));
+      try {
+        const res = await fetch(`/api/bus-arrival-live?${q.toString()}`);
+        if (!res.ok) return;
+        const fresh = await res.json();
+        if (fresh.bus_sec != null && Number.isFinite(Number(fresh.bus_sec))) {
+          busSecondsAtLoad = Math.max(0, Math.round(Number(fresh.bus_sec)));
+          loadedAt = Date.now();
+          text('busTimeValue', formatDuration(busSecondsAtLoad));
+          text('busInfoText', `실시간 동기화 기준 도착까지 ${formatDuration(busSecondsAtLoad)}`);
+          text('freshBadge', '실시간 동기화');
+        }
+      } catch (_) {}
+    }
+
+    function showRoute(data) {
+      if (!data || typeof data !== 'object') throw new Error('경로 결과 데이터가 올바르지 않습니다.');
+      activeRouteData = data;
+      const boarding = data.boarding_stop || {};
+      const alighting = data.alighting_stop || {};
+      const dist = Number(data.distance_m);
+
+      text('summaryTitle', data.route_no ? `${data.route_no}번 버스로 이동` : '도보/버스 경로 안내');
+      const envTag = data.weather_label ? ` · ${data.weather_label}/${data.luggage_label || '짐 없음'}` : '';
+      text('summarySub', (boarding.name ? `탑승 정류장 · ${boarding.name}` : '출발지 주변 경로') + envTag);
+      text('distanceValue', Number.isFinite(dist) ? `${Math.round(dist)}m` : '—');
+      text('walkTimeValue', data.walking_time_sec != null ? formatDuration(data.walking_time_sec) : '—');
+      text('busTimeValue', data.bus_sec != null ? formatDuration(data.bus_sec) : '정보 없음');
+      text('crosswalkValue', data.crosswalk_count == null ? '횡단보도 확인 불가' : `횡단보도 ${data.crosswalk_count}개 (+${data.signal_buffer_sec || 20}초)`);
+      text('boardingName', boarding.name || '정류소 정보 없음');
+      text('boardingMeta', boarding.ars_id ? `정류소 번호 ${boarding.ars_id}` : '');
+      text('routeNumber', data.route_no ? `${data.route_no}번` : '직행 후보 없음');
+      const nextNote = data.next_bus_note ? ` · ${data.next_bus_note}` : '';
+      text('busInfoText', (data.bus_sec != null ? `현재 조회 기준 도착까지 ${formatDuration(data.bus_sec)}` : '현재 유효한 실시간 도착정보가 없습니다.') + nextNote);
+      text('alightingName', alighting.name || '직행 하차 후보 없음');
+      const lastWalkM = Number(data.destination_walk_distance_m || 0);
+      text('alightingMeta', [alighting.ars_id ? `정류소 번호 ${alighting.ars_id}` : '', lastWalkM > 0 ? `하차 후 도보 ${lastWalkM}m` : ''].filter(Boolean).join(' · '));
+      text('freshBadge', data.bus_info_updated_at ? '실시간 조회' : (data.mode === 'walk' ? '도보 전용' : '도착정보 없음'));
+
+      const coachBanner = document.getElementById('coachBanner');
+      if (data.coaching_title) {
+        coachBanner.textContent = data.coaching_title + (data.next_bus_note ? ` ${data.next_bus_note}` : '');
+        coachBanner.style.display = 'block';
+      } else {
+        coachBanner.style.display = 'none';
+      }
+
+      const notice = document.getElementById('fallbackNotice');
+      if (data.walking_distance_source && data.walking_distance_source !== 'TMAP') {
+        notice.textContent = '도보 경로를 가져오지 못해 직선거리 × 1.25로 거리를 대체했습니다. 지도 경로와 횡단보도 수는 확인되지 않았습니다.';
+        notice.classList.add('show');
+      } else if (data.safety_blocked_reason) {
+        notice.textContent = `안전장치 작동: ${data.safety_blocked_reason}`;
+        notice.classList.add('show');
+      } else {
+        notice.textContent = '';
+        notice.classList.remove('show');
+      }
+
+      const instructions = Array.isArray(data.instructions) ? data.instructions.filter(Boolean) : [];
+      const list = document.getElementById('instructions');
+      list.replaceChildren();
+      if (instructions.length) {
+        instructions.forEach(item => { const li = document.createElement('li'); li.textContent = item; list.appendChild(li); });
+        text('instructionCount', `${instructions.length}단계`);
+      } else {
+        const li = document.createElement('li'); li.className = 'empty'; li.textContent = '표시할 단계별 경로 안내가 없습니다.'; list.appendChild(li);
+        text('instructionCount', '');
+      }
+
+      const destInsts = Array.isArray(data.destination_walk_instructions) ? data.destination_walk_instructions.filter(Boolean) : [];
+      const destSec = document.getElementById('destWalkSection');
+      const destList = document.getElementById('destInstructions');
+      destList.replaceChildren();
+      if (destInsts.length) {
+        destInsts.forEach(item => { const li = document.createElement('li'); li.textContent = item; destList.appendChild(li); });
+        text('destWalkMeta', `${lastWalkM}m · ${destInsts.length}단계`);
+        destSec.style.display = 'block';
+      } else {
+        destSec.style.display = 'none';
+      }
+
+      mapLayers.forEach(l => map.removeLayer(l));
+      mapLayers = [];
+      const allPoints = [];
+
+      const accessPts = toLatLngs(data.route_coordinates);
+      if (accessPts.length >= 2) {
+        mapLayers.push(L.polyline(accessPts, {color:'#5b56d6', weight:6, opacity:.9, lineCap:'round'}).addTo(map));
+        mapLayers.push(L.circleMarker(accessPts[0], {radius:7,color:'#fff',weight:3,fillColor:'#5b56d6',fillOpacity:1}).bindTooltip('출발').addTo(map));
+        allPoints.push(...accessPts);
+      }
+
+      const busStops = Array.isArray(data.bus_stops) ? data.bus_stops : [];
+      const busPts = busStops.map(s => [Number(s.latitude), Number(s.longitude)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      if (busPts.length >= 2) {
+        mapLayers.push(L.polyline(busPts, {color:'#2563eb', weight:5, opacity:.8, dashArray:'8 8'}).addTo(map));
+        allPoints.push(...busPts);
+      }
+
+      const destPts = toLatLngs(data.destination_walk_coordinates);
+      if (destPts.length >= 2) {
+        mapLayers.push(L.polyline(destPts, {color:'#148566', weight:5, opacity:.9, lineCap:'round'}).addTo(map));
+        allPoints.push(...destPts);
+      }
+
+      if (Number.isFinite(Number(boarding.latitude)) && Number.isFinite(Number(boarding.longitude))) {
+        const pt = [Number(boarding.latitude), Number(boarding.longitude)];
+        mapLayers.push(L.circleMarker(pt, {radius:8,color:'#fff',weight:3,fillColor:'#f08c39',fillOpacity:1}).bindTooltip(`탑승: ${boarding.name || '정류장'}`).addTo(map));
+        allPoints.push(pt);
+      }
+      if (data.transfer_stop && Number.isFinite(Number(data.transfer_stop.latitude))) {
+        const pt = [Number(data.transfer_stop.latitude), Number(data.transfer_stop.longitude)];
+        mapLayers.push(L.circleMarker(pt, {radius:8,color:'#fff',weight:3,fillColor:'#8b5cf6',fillOpacity:1}).bindTooltip(`환승: ${data.transfer_stop.name}`).addTo(map));
+        allPoints.push(pt);
+      }
+      if (Number.isFinite(Number(alighting.latitude)) && Number.isFinite(Number(alighting.longitude))) {
+        const pt = [Number(alighting.latitude), Number(alighting.longitude)];
+        mapLayers.push(L.circleMarker(pt, {radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).bindTooltip(`하차: ${alighting.name || '정류장'}`).addTo(map));
+        allPoints.push(pt);
+      }
+      if (data.destination && Number.isFinite(Number(data.destination.latitude))) {
+        const pt = [Number(data.destination.latitude), Number(data.destination.longitude)];
+        mapLayers.push(L.circleMarker(pt, {radius:8,color:'#fff',weight:3,fillColor:'#148566',fillOpacity:1}).bindTooltip('최종 목적지').addTo(map));
+        allPoints.push(pt);
+      }
+
+      if (allPoints.length >= 2) {
+        map.fitBounds(L.latLngBounds(allPoints).pad(.18));
+        text('mapStatus', '출발 → 버스 → 목적지');
+      } else {
+        text('mapStatus', '표시할 경로 없음');
+      }
+      setTimeout(() => map.invalidateSize(), 150);
+
+      if (busTimer) clearInterval(busTimer);
+      busSecondsAtLoad = data.bus_sec == null ? null : Number(data.bus_sec);
+      loadedAt = Date.now();
+      if (busSecondsAtLoad != null && Number.isFinite(busSecondsAtLoad)) {
+        busTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - loadedAt) / 1000);
+          const remaining = Math.max(0, busSecondsAtLoad - elapsed);
+          text('busTimeValue', formatDuration(remaining));
+          if (remaining === 0) {
+            text('freshBadge', '재조회 중');
+            pollLiveBusDetail();
+          }
+        }, 1000);
+      }
+      if (busPollTimer) clearInterval(busPollTimer);
+      if (data.boarding_stop && data.boarding_stop.ars_id) {
+        busPollTimer = setInterval(pollLiveBusDetail, 15000);
+      }
+    }
+
+    window.renderBusRoute = showRoute;
+    window.addEventListener('message', event => {
+      if (event.data && event.data.type === 'BUS_ROUTE_RESULT') {
+        try { showRoute(event.data.payload); } catch (error) { console.error(error); }
+      }
+    });
+
+const params = new URLSearchParams(window.location.search);
+    const savedRaw = localStorage.getItem('lastBusRouteResult');
+
+    if (params.get('source') === 'local' && savedRaw) {
+      try {
+        showRoute(JSON.parse(savedRaw));
+      } catch (e) {
+        console.error(e);
+      }
+    } else if (params.has('start_lat') && params.has('cafe_lat')) {
+      const payload = {
+        start_lat: Number(params.get('start_lat')),
+        start_lon: Number(params.get('start_lon')),
+        cafe_lat: Number(params.get('cafe_lat')),
+        cafe_lon: Number(params.get('cafe_lon')),
+        weather: params.get('weather') || 'clear',
+        luggage: params.get('luggage') || 'none',
+      };
+      if (params.get('max_sprint_min')) payload.max_sprint_min = Number(params.get('max_sprint_min'));
+
+      try {
+        const localProf = JSON.parse(localStorage.getItem('profile') || 'null');
+        if (localProf && localProf.prof) {
+          if (localProf.prof.walk > 0) payload.walk_speed = localProf.prof.walk;
+          if (localProf.prof.run > 0) payload.run_speed = localProf.prof.run;
+          if (localProf.prof.sprint > 0) payload.sprint_speed = localProf.prof.sprint;
+        }
+      } catch (_) {}
+
+      fetch('/api/bus-route', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(data => { if (!data.detail) showRoute(data); else alert(data.detail); })
+        .catch(err => console.error(err));
+    } else if (savedRaw) {
+      try { showRoute(JSON.parse(savedRaw)); } catch (e) {}
+    }
+  </script>
+</body>
+</html>
