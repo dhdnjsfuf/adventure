@@ -475,6 +475,25 @@
               </div>
             </div>
 
+            <!-- 목표 도착 시간 미리 선택 -->
+            <div class="w-full mt-2.5 bg-[#F8F9FE] rounded-2xl p-3 border border-gray-100 text-left">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11.5px] font-bold text-gray-800">⏰ 목표 도착 시간</span>
+                <span id="home-target-time-label" class="tabular-nums text-[10.5px] font-extrabold text-slate-500">설정 안 함</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 mb-2">
+                <button type="button" onclick="clearTargetArrivalTime()" data-target-min="0" class="target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-[#584CF4] text-white">없음</button>
+                <button type="button" onclick="setTargetArrivalOffset(15)" data-target-min="15" class="target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-white border border-gray-200 text-gray-700">+15분</button>
+                <button type="button" onclick="setTargetArrivalOffset(20)" data-target-min="20" class="target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-white border border-gray-200 text-gray-700">+20분</button>
+                <button type="button" onclick="setTargetArrivalOffset(30)" data-target-min="30" class="target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-white border border-gray-200 text-gray-700">+30분</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="home-target-time-input" class="text-[10.5px] font-semibold text-slate-500 shrink-0">직접 선택</label>
+                <input id="home-target-time-input" type="time" onchange="setTargetArrivalClock(this.value)"
+                       class="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-bold text-gray-800 tabular-nums outline-none focus:border-[#584CF4]" />
+              </div>
+            </div>
+
             <button onclick="goScreen('screen-chat')" class="w-full mt-3.5 py-3 rounded-2xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-sm font-bold shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
               <span>🤖 AI 맞춤형 장소 탐색 시작</span>
             </button>
@@ -645,10 +664,17 @@
       </div>
 
       <div class="p-4 bg-white border-t border-gray-100 space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-[#F8F9FE] rounded-xl px-3 py-2 border border-gray-100">
+          <span class="text-[11px] font-bold text-gray-700 shrink-0">⏰ 도착 목표</span>
+          <input id="report-target-time-input" type="time" onchange="setTargetArrivalClock(this.value)"
+                 aria-label="목표 도착 시간 선택"
+                 class="bg-white border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-bold text-gray-800 tabular-nums outline-none focus:border-[#584CF4]" />
+          <button type="button" onclick="clearTargetArrivalTime()" class="text-[10.5px] font-bold text-slate-500 hover:text-rose-600 px-1.5 py-1">해제</button>
+        </div>
         <button onclick="openAutoRouteScreen()" class="w-full py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-sm font-bold shadow-md shadow-indigo-200 transition flex items-center justify-center gap-1">
           <span>⚡ 빠른 경로 안내 시작</span>
         </button>
-        <p class="text-[10px] text-center text-gray-500">실시간 안내 중 버스 도착정보는 15초마다, 전체 경로 예상시간은 60초마다 갱신됩니다.</p>
+        <p class="text-[10px] text-center text-gray-500">실시간 안내 중 버스 남은 시간은 매초 카운트다운되며 10초마다 실시간 BIS와 동기화됩니다.</p>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="openCandidatesModal()" class="py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">
             ☰ 추천 전체 (3곳)
@@ -836,10 +862,10 @@
               </div>
             </div>
             <h2 id="coach-title" class="text-sm font-extrabold leading-snug">
-              가볍게 뛰셔야 합니다! 본인의 뛰는 속도로 전환하세요!
+              경로를 조회하면 실시간 보행 코칭이 시작됩니다.
             </h2>
             <p id="coach-desc" class="text-[11px] text-white/95 mt-1 leading-relaxed">
-              버스 도착까지 6분 남았으나 현재 도보 속도 시 8분 소요 예상됩니다.
+              현재 이동속도와 남은 거리를 실시간으로 계산해 안내합니다.
             </p>
             <p id="coach-gps-status" class="hidden text-[10px] text-white/90 mt-1.5 bg-black/15 rounded-lg px-2 py-1"></p>
           </div>
@@ -884,7 +910,7 @@
                 <p id="coach-live-speed-val" class="tabular-nums text-sm font-extrabold text-[#584CF4] mt-0.5">측정 중</p>
               </div>
               <div class="bg-[#F8F9FE] rounded-xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-slate-500 font-semibold">정시 탑승 필요 속도</p>
+                <p id="coach-req-speed-label" class="text-[10px] text-slate-500 font-semibold">정시 탑승 필요 속도</p>
                 <p id="coach-req-speed-val" class="tabular-nums text-sm font-extrabold text-gray-800 mt-0.5">—</p>
               </div>
             </div>
@@ -895,24 +921,24 @@
 
           <div class="bg-white/95 rounded-2xl p-4 surface-card space-y-3">
             <div class="flex items-center justify-between">
-              <span id="coach-stop-label" class="text-xs font-bold text-gray-800 truncate pr-2">목적지 / 버스정류장</span>
-              <span id="coach-bus-pill" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#584CF4] text-[11px] font-bold shrink-0">102번 버스</span>
+              <span id="coach-stop-label" class="text-xs font-bold text-gray-800 truncate pr-2">이동 경로 대기 중</span>
+              <span id="coach-bus-pill" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">이동 수단</span>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-[#F8F9FE] rounded-xl p-3 text-center border border-gray-100">
-                <p class="text-[10px] text-slate-500 font-semibold">버스 남은 시간</p>
-                <p id="coach-bus-time" class="tabular-nums text-lg font-extrabold text-rose-500 mt-0.5">6분 남음</p>
+              <div id="coach-bus-time-box" class="bg-[#F8F9FE] rounded-xl p-3 text-center border border-gray-100">
+                <p id="coach-bus-time-label" class="text-[10.5px] text-slate-500 font-semibold">남은 거리</p>
+                <p id="coach-bus-time" class="tabular-nums text-lg font-extrabold text-[#584CF4] mt-0.5">—</p>
               </div>
               <div class="bg-[#F8F9FE] rounded-xl p-3 text-center border border-gray-100">
-                <p class="text-[10px] text-slate-500 font-semibold">내 예상 도착 시간</p>
-                <p id="coach-my-time" class="tabular-nums text-lg font-extrabold text-gray-900 mt-0.5">8분 소요</p>
+                <p id="coach-my-time-label" class="text-[10.5px] text-slate-500 font-semibold">예상 소요 시간</p>
+                <p id="coach-my-time" class="tabular-nums text-lg font-extrabold text-gray-900 mt-0.5">—</p>
               </div>
             </div>
 
             <div class="flex items-center justify-between pt-1">
               <span class="text-[11px] font-semibold text-gray-500">단계별 소요 시간 및 안전 판정</span>
-              <span id="coach-diff-badge" class="text-[11px] font-bold text-rose-500">+2분 지연 위험</span>
+              <span id="coach-diff-badge" class="text-[11px] font-bold text-slate-500">경로 대기</span>
             </div>
 
             <!-- 3단계(걷기/뛰기/질주) 시각 비교 + 판정 배지 -->
@@ -920,22 +946,22 @@
               <div class="flex items-center justify-between">
                 <span class="text-gray-600">🚶 걷기 (<span id="bar-walk-spd">4.5</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-walk-sec" class="tabular-nums font-bold text-gray-800">480초</span>
-                  <span id="bar-walk-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">부족</span>
+                  <span id="bar-walk-sec" class="tabular-nums font-bold text-gray-800">—</span>
+                  <span id="bar-walk-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500">대기</span>
                 </div>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-amber-700 font-semibold">🏃 뛰기 (<span id="bar-run-spd">8.0</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-run-sec" class="tabular-nums font-bold text-amber-700">290초</span>
-                  <span id="bar-run-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">가능</span>
+                  <span id="bar-run-sec" class="tabular-nums font-bold text-amber-700">—</span>
+                  <span id="bar-run-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500">대기</span>
                 </div>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-indigo-700 font-semibold">⚡ 질주 (<span id="bar-sprint-spd">12.0</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-sprint-sec" class="tabular-nums font-bold text-indigo-700">200초</span>
-                  <span id="bar-sprint-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">가능</span>
+                  <span id="bar-sprint-sec" class="tabular-nums font-bold text-indigo-700">—</span>
+                  <span id="bar-sprint-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500">대기</span>
                 </div>
               </div>
             </div>
@@ -969,7 +995,7 @@
         <button onclick="goScreen('screen-route')" class="py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">
           &lt; 경로 지도
         </button>
-        <button onclick="openArrivalModal()" class="col-span-2 py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-xs font-bold shadow-md shadow-indigo-200 transition">
+        <button id="coach-arrival-btn" onclick="openArrivalModal()" class="col-span-2 py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-xs font-bold shadow-md shadow-indigo-200 transition">
           🎉 탑승 및 도착 완료
         </button>
       </div>
@@ -1115,6 +1141,87 @@
     if (!LUGGAGE_CONFIG[currentLuggage]) currentLuggage = "none";
 
     let maxSprintMin = parseFloat(store.get("max_sprint_min")) || 2.0;
+    let targetArrivalTs = (() => {
+      const raw = parseInt(store.get("target_arrival_ts"), 10);
+      return Number.isFinite(raw) && raw > Date.now() ? raw : null;
+    })();
+    let targetArrivalPresetMin = 0;
+
+    function formatClockHHMM(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getTargetArrivalRemainingSec() {
+      if (!targetArrivalTs) return null;
+      return Math.max(0, Math.floor((targetArrivalTs - Date.now()) / 1000));
+    }
+
+    function syncTargetArrivalUI() {
+      const clockStr = targetArrivalTs ? formatClockHHMM(targetArrivalTs) : '';
+      const remainSec = getTargetArrivalRemainingSec();
+      const homeLbl = $('home-target-time-label');
+      if (homeLbl) {
+        if (targetArrivalTs && remainSec != null) {
+          homeLbl.textContent = `${clockStr} 목표 (${Math.ceil(remainSec / 60)}분 남음)`;
+          homeLbl.className = "tabular-nums text-[10.5px] font-extrabold text-[#584CF4]";
+        } else {
+          homeLbl.textContent = '설정 안 함';
+          homeLbl.className = "tabular-nums text-[10.5px] font-extrabold text-slate-500";
+        }
+      }
+      const hi = $('home-target-time-input');
+      const ri = $('report-target-time-input');
+      if (hi && hi.value !== clockStr) hi.value = clockStr;
+      if (ri && ri.value !== clockStr) ri.value = clockStr;
+
+      document.querySelectorAll('.target-time-pill').forEach(btn => {
+        const m = parseInt(btn.dataset.targetMin, 10);
+        const active = (m === 0 && !targetArrivalTs) || (m > 0 && targetArrivalPresetMin === m && Boolean(targetArrivalTs));
+        btn.className = active
+          ? "target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-[#584CF4] text-white"
+          : "target-time-pill py-1.5 rounded-lg text-[10.5px] font-bold bg-white border border-gray-200 text-gray-700";
+      });
+    }
+
+    function clearTargetArrivalTime() {
+      targetArrivalTs = null;
+      targetArrivalPresetMin = 0;
+      store.set("target_arrival_ts", "");
+      syncTargetArrivalUI();
+      if (liveActiveWalkData && !lastBusRouteData) syncWalkModeCoachUI();
+      evaluateLivePaceStatus();
+    }
+
+    function setTargetArrivalOffset(minutes) {
+      targetArrivalTs = Date.now() + minutes * 60 * 1000;
+      targetArrivalPresetMin = minutes;
+      store.set("target_arrival_ts", String(targetArrivalTs));
+      syncTargetArrivalUI();
+      if (liveActiveWalkData && !lastBusRouteData) syncWalkModeCoachUI();
+      evaluateLivePaceStatus();
+    }
+
+    function setTargetArrivalClock(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) {
+        clearTargetArrivalTime();
+        return;
+      }
+      const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
+      if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      if (d.getTime() <= Date.now()) {
+        d.setDate(d.getDate() + 1);
+      }
+      targetArrivalTs = d.getTime();
+      targetArrivalPresetMin = -1;
+      store.set("target_arrival_ts", String(targetArrivalTs));
+      syncTargetArrivalUI();
+      if (liveActiveWalkData && !lastBusRouteData) syncWalkModeCoachUI();
+      evaluateLivePaceStatus();
+    }
     let lastSimMode = "urgent";
     let isManualSimOverride = false;
     let lastRouteCoords = null;
@@ -1299,6 +1406,11 @@
         if ((lastBusRouteData || liveActiveWalkData) && !liveNavActive) {
           startLiveNavigation();
         }
+        if (lastBusRouteData) {
+          syncLiveBusArrival();
+        } else if (liveActiveWalkData) {
+          syncWalkModeCoachUI();
+        }
         setTimeout(() => {
           renderCoachMapFromCurrentRoute();
         }, 120);
@@ -1477,8 +1589,11 @@
         lastBusRouteData = updated;
         store.set('lastBusRouteResult', JSON.stringify(updated));
         applyCoachingSummaryToUI(updated, lastAutoMeta);
-      } else {
-        setSimMode(lastSimMode, null, isManualSimOverride);
+      } else if (liveActiveWalkData && !isManualSimOverride) {
+        syncWalkModeCoachUI();
+        evaluateLivePaceStatus();
+      } else if (isManualSimOverride) {
+        setSimMode(lastSimMode, null, true);
       }
     }
 
@@ -2822,6 +2937,90 @@
       el.textContent = diffSec < 5 ? '방금 갱신' : `${diffSec}초 전 갱신`;
     }
 
+    // 도보 전용 경로일 때 Screen 6에서 '버스 남은 시간'을 숨기고 도보/목표 도착 시간 코칭으로 전환
+    function syncWalkModeCoachUI() {
+      if (!liveActiveWalkData || lastBusRouteData) return;
+      const eff = getEffectiveSpeeds();
+      const w = WEATHER_CONFIG[currentWeather];
+      const l = LUGGAGE_CONFIG[currentLuggage];
+      const remainDist = liveRemainDistM != null ? liveRemainDistM : Number(liveActiveWalkData.distance_m || 0);
+      const buf = Number(liveActiveWalkData.signal_buffer_sec ?? 0);
+      const pureWalk = remainDist > 0 ? Math.ceil(remainDist / (eff.walk / 3.6)) : 0;
+      const pureRun = remainDist > 0 ? Math.ceil(remainDist / (eff.run / 3.6)) : 0;
+      const pureSprint = remainDist > 0 ? Math.ceil(remainDist / (eff.sprint / 3.6)) : 0;
+      const walkSec = pureWalk + buf;
+      const runSec = pureRun + buf;
+      const sprintSec = pureSprint + buf;
+      const targetRemainSec = getTargetArrivalRemainingSec();
+
+      $('coach-stop-label').textContent = `출발지 → ${selectedCafe.name} (도보)`;
+      $('coach-bus-pill').textContent = '🚶 도보 이동';
+      $('coach-bus-pill').className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0';
+
+      const timeLbl = $('coach-bus-time-label');
+      const busTimeEl = $('coach-bus-time');
+      const arrBtn = $('coach-arrival-btn');
+      if (arrBtn) arrBtn.textContent = '🎉 목적지 도착 완료';
+      if (targetRemainSec != null) {
+        if (timeLbl) timeLbl.textContent = `목표 도착 (${formatClockHHMM(targetArrivalTs)})`;
+        busTimeEl.textContent = formatSecKorean(targetRemainSec).replace(' 후', ' 남음');
+        busTimeEl.className = walkSec <= targetRemainSec
+          ? "tabular-nums text-lg font-extrabold text-emerald-600 mt-0.5"
+          : "tabular-nums text-lg font-extrabold text-rose-500 mt-0.5";
+      } else {
+        if (timeLbl) timeLbl.textContent = '목적지 남은 거리';
+        busTimeEl.textContent = `${remainDist}m`;
+        busTimeEl.className = "tabular-nums text-lg font-extrabold text-[#584CF4] mt-0.5";
+      }
+
+      const curSpdForEta = simLiveSpeedKmh != null ? simLiveSpeedKmh : liveSpeedKmh;
+      const dynamicWalkSec = (curSpdForEta != null && curSpdForEta >= 0.5 && remainDist > 0)
+        ? Math.ceil(remainDist / (curSpdForEta / 3.6)) + buf
+        : walkSec;
+      const myTimeLbl = $('coach-my-time-label');
+      if (myTimeLbl) myTimeLbl.textContent = (curSpdForEta != null && curSpdForEta >= 0.5) ? '현재속도 소요 예상' : '예상 도보 시간';
+      $('coach-my-time').textContent = formatDurationShort(dynamicWalkSec);
+      $('bar-walk-spd').textContent = eff.walk.toFixed(1);
+      $('bar-run-spd').textContent = eff.run.toFixed(1);
+      $('bar-sprint-spd').textContent = eff.sprint.toFixed(1);
+      $('bar-walk-sec').textContent = `${walkSec}초`;
+      $('bar-run-sec').textContent = `${runSec}초`;
+      $('bar-sprint-sec').textContent = `${sprintSec}초`;
+      updateStageTags(remainDist, targetRemainSec, walkSec, runSec, sprintSec, pureRun, pureSprint);
+
+      const banner = $('coach-banner');
+      const title = $('coach-title');
+      const desc = $('coach-desc');
+      const diff = $('coach-diff-badge');
+
+      if (targetRemainSec == null) {
+        banner.className = "bg-emerald-500 text-white rounded-2xl p-4 shadow-md transition-colors duration-300";
+        title.textContent = `도보로 이동하는 것이 가장 빠릅니다!`;
+        desc.textContent = `${w.icon} ${w.label} · ${l.label} 실효 도보(${eff.walk.toFixed(1)}km/h) 기준 약 ${Math.ceil(walkSec / 60)}분 소요됩니다.`;
+        diff.textContent = "도보 최적 경로";
+        diff.className = "text-[11px] font-bold text-emerald-600";
+      } else if (walkSec <= targetRemainSec) {
+        const spare = targetRemainSec - walkSec;
+        banner.className = "bg-emerald-500 text-white rounded-2xl p-4 shadow-md transition-colors duration-300";
+        title.textContent = `여유 있습니다! 평소 걸음으로 목표 시각 내 도착합니다.`;
+        desc.textContent = `목표(${formatClockHHMM(targetArrivalTs)})까지 ${formatDurationShort(targetRemainSec)} 남음 · 실효 도보 ${formatDurationShort(walkSec)} 소요`;
+        diff.textContent = `${formatDurationShort(spare)} 여유 도착`;
+        diff.className = "text-[11px] font-bold text-emerald-600";
+      } else if (runSec <= targetRemainSec) {
+        banner.className = "bg-[#F59E0B] text-white rounded-2xl p-4 shadow-md transition-colors duration-300";
+        title.textContent = `목표 시각에 맞추려면 가볍게 뛰셔야 합니다!`;
+        desc.textContent = `목표까지 ${formatDurationShort(targetRemainSec)} 남음 · 뛰기(${eff.run.toFixed(1)}km/h) 시 ${formatDurationShort(runSec)} 소요`;
+        diff.textContent = `걷기 시 ${formatDurationShort(walkSec - targetRemainSec)} 지연`;
+        diff.className = "text-[11px] font-bold text-rose-500";
+      } else {
+        banner.className = "bg-rose-600 text-white rounded-2xl p-4 shadow-md transition-colors duration-300";
+        title.textContent = `현재 조건으로는 목표 시각(${formatClockHHMM(targetArrivalTs)}) 도착이 어렵습니다.`;
+        desc.textContent = `무리하지 말고 안전하게 이동하세요. 실효 도보 기준 ${formatDurationShort(walkSec)} 소요 예상`;
+        diff.textContent = `${formatDurationShort(walkSec - targetRemainSec)} 지연 예상`;
+        diff.className = "text-[11px] font-bold text-rose-600";
+      }
+    }
+
     // 핵심: 현재 측정된 이동속도로 지금 가면 늦는지 실시간 판정 & 양쪽 화면(지도/코칭) 동기화
     function evaluateLivePaceStatus() {
       const eff = getEffectiveSpeeds();
@@ -2977,39 +3176,78 @@
         return;
       }
 
-      // 3) 도보 자동 선택 모드 판정
+      // 3) 도보 자동 선택 모드 판정 (버스 남은 시간 숨김, 목표 도착 시간 기준 실시간 판정)
       if (isWalkMode) {
-        if (coachReqVal) coachReqVal.textContent = `${eff.walk.toFixed(1)} km/h`;
+        const targetRemainSec = getTargetArrivalRemainingSec();
+        const plannedSec = Math.ceil(remainDist / (eff.walk / 3.6)) + remainBuf;
+        const deadlineSec = targetRemainSec != null ? targetRemainSec : plannedSec;
+        const availMoveSec = deadlineSec - remainBuf;
+        const reqWalkKmh = targetRemainSec != null
+          ? (availMoveSec > 0 ? (remainDist / availMoveSec) * 3.6 : Infinity)
+          : eff.walk;
+
+        const reqLbl = $('coach-req-speed-label');
+        if (reqLbl) reqLbl.textContent = targetRemainSec != null ? '정시 도착 필요 속도' : '목표 보행 속도';
+        if (coachReqVal) {
+          coachReqVal.textContent = Number.isFinite(reqWalkKmh) ? `${reqWalkKmh.toFixed(1)} km/h` : '도착 불가';
+        }
+
+        // 지도 상단 우측 박스 & 코칭 화면 상단 박스 실시간 갱신 (버스 문구 절대 미노출)
+        if (targetRemainSec != null) {
+          $('route-bus-label').textContent = `목표 (${formatClockHHMM(targetArrivalTs)})`;
+          $('route-bus-countdown').textContent = formatSecKorean(targetRemainSec).replace(' 후', ' 남음');
+        } else {
+          $('route-bus-label').textContent = '도보 예상 도착';
+          $('route-bus-countdown').textContent = `${formatClockHHMM(Date.now() + plannedSec * 1000)} 도착`;
+        }
+        syncWalkModeCoachUI();
+
         if (curSpd == null) {
           setLateVisual(false);
           if (etaEl) etaEl.textContent = '이동 대기';
           if (alertEl) alertEl.className = "bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 text-[11px] text-indigo-900 leading-snug";
           if (alertTitle) alertTitle.textContent = "📡 현재 이동속도 측정 중...";
-          if (alertDesc) alertDesc.textContent = `목표 도보 속도(${eff.walk.toFixed(1)}km/h) 대비 현재 속도를 실시간 비교합니다.`;
+          if (alertDesc) alertDesc.textContent = targetRemainSec != null && Number.isFinite(reqWalkKmh)
+            ? `목표(${formatClockHHMM(targetArrivalTs)})까지 ${formatDurationShort(targetRemainSec)} 남음 · 필요 속도 ${reqWalkKmh.toFixed(1)}km/h`
+            : `목표 도보 속도(${eff.walk.toFixed(1)}km/h) 대비 현재 속도를 실시간 비교합니다.`;
+          if (coachBadge) { coachBadge.textContent = '측정 중'; coachBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-[#584CF4]"; }
+          if (coachLateBox) {
+            coachLateBox.className = "rounded-xl p-2.5 text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-100 leading-snug";
+            coachLateBox.textContent = targetRemainSec != null
+              ? `목표(${formatClockHHMM(targetArrivalTs)})까지 ${formatDurationShort(targetRemainSec)} 남았습니다. 이동을 시작하면 지각 여부를 판정합니다.`
+              : "이동을 시작하면 현재 속도로 예정 시간 내 도착할지 실시간 판정합니다.";
+          }
           return;
         }
-        const plannedSec = Math.ceil(remainDist / (eff.walk / 3.6)) + remainBuf;
+
         const etaSec = curSpd >= 0.5 ? (Math.ceil(remainDist / (curSpd / 3.6)) + remainBuf) : Infinity;
         if (etaEl) etaEl.textContent = Number.isFinite(etaSec) ? formatDurationShort(etaSec) : '정지 상태';
 
-        if (etaSec > plannedSec + 25) {
+        const lateThreshold = targetRemainSec != null ? deadlineSec : (plannedSec + 25);
+        if (etaSec > lateThreshold) {
           setLateVisual(true);
-          const lateSec = Number.isFinite(etaSec) ? Math.ceil(etaSec - plannedSec) : null;
+          const lateSec = Number.isFinite(etaSec) ? Math.max(1, Math.ceil(etaSec - deadlineSec)) : null;
+          const targetLabel = targetRemainSec != null ? `목표(${formatClockHHMM(targetArrivalTs)})보다` : '예정보다';
           const headline = curSpd < 0.5
-            ? "🚨 현재 정지(0.0km/h) — 지금 속도로 가면 예정보다 늦음!"
-            : `🚨 지금 속도(${curSpd.toFixed(1)}km/h)로 가면 예정보다 ${formatDurationShort(lateSec)} 늦음!`;
-          const detail = `예정 도보(${eff.walk.toFixed(1)}km/h) ${formatDurationShort(plannedSec)} 대비 현재 속도 예상 ${Number.isFinite(etaSec) ? formatDurationShort(etaSec) : '정지'}`;
+            ? `🚨 현재 정지(0.0km/h) — 지금 속도로 가면 ${targetLabel} 늦음!`
+            : `🚨 지금 속도(${curSpd.toFixed(1)}km/h)로 가면 ${targetLabel} ${formatDurationShort(lateSec)} 늦음!`;
+          const detail = targetRemainSec != null && Number.isFinite(reqWalkKmh)
+            ? `남은 시간 ${formatDurationShort(targetRemainSec)} · 최소 ${reqWalkKmh.toFixed(1)}km/h 이상으로 속도를 올려주세요!`
+            : `예정 도보(${eff.walk.toFixed(1)}km/h) ${formatDurationShort(plannedSec)} 대비 현재 속도 예상 ${Number.isFinite(etaSec) ? formatDurationShort(etaSec) : '정지'}`;
           if (alertEl) alertEl.className = "bg-rose-600 border border-rose-700 rounded-xl p-2.5 text-[11px] text-white shadow-sm leading-snug";
           if (alertTitle) alertTitle.textContent = headline;
           if (alertDesc) alertDesc.textContent = detail;
-          if (coachBadge) { coachBadge.textContent = '지연 주의'; coachBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"; }
+          if (coachBadge) { coachBadge.textContent = '지각 위험'; coachBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"; }
           if (coachLateBox) {
             coachLateBox.className = "rounded-xl p-2.5 text-[11px] font-extrabold bg-rose-600 text-white leading-snug";
-            coachLateBox.textContent = headline;
+            coachLateBox.textContent = `${headline} ${targetRemainSec != null && Number.isFinite(reqWalkKmh) ? `(최소 ${reqWalkKmh.toFixed(1)}km/h 필요)` : ''}`;
           }
         } else {
           setLateVisual(false);
-          const headline = `✅ 지금 속도(${curSpd.toFixed(1)}km/h)로 예정 시간 내 도착 가능!`;
+          const spareSec = Math.max(0, Math.floor(deadlineSec - etaSec));
+          const headline = targetRemainSec != null
+            ? `✅ 지금 속도(${curSpd.toFixed(1)}km/h)로 목표(${formatClockHHMM(targetArrivalTs)})보다 ${formatDurationShort(spareSec)} 여유!`
+            : `✅ 지금 속도(${curSpd.toFixed(1)}km/h)로 예정 시간 내 도착 가능!`;
           const detail = `남은 거리 ${remainDist}m · 현재 속도 예상 ${formatDurationShort(etaSec)}`;
           if (alertEl) alertEl.className = "bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 leading-snug";
           if (alertTitle) alertTitle.textContent = headline;
@@ -3104,14 +3342,14 @@
         evaluateLivePaceStatus();
       }, 1000);
 
-      // 15초 주기 실시간 버스 남은 시간 경량 API 자동 동기화 (TMAP 호출 없이 BIS 실시간 갱신)
+      // 10초 주기 실시간 버스 남은 시간 경량 API 자동 동기화 (TMAP 호출 없이 BIS 실시간 갱신)
       if (liveBusRefreshTimer) clearInterval(liveBusRefreshTimer);
       liveBusRefreshTimer = setInterval(() => {
         const onNav = $('screen-route').classList.contains('active') || $('screen-coach').classList.contains('active');
-        if (onNav && liveNavActive) {
+        if (onNav && liveNavActive && lastBusRouteData) {
           syncLiveBusArrival();
         }
-      }, 15000);
+      }, 10000);
 
       // 나침반(방향) 센서 자동 시작
       startCompassTracking();
@@ -3167,6 +3405,8 @@
             const evaluated = evaluateClientCoaching(prog.remainDistM, busSec, buf, lastBusRouteData.next_bus_sec);
             lastBusRouteData = { ...lastBusRouteData, ...evaluated, distance_m: prog.remainDistM, bus_sec: busSec };
             applyCoachingSummaryToUI(lastBusRouteData, lastAutoMeta);
+          } else if (liveActiveWalkData) {
+            syncWalkModeCoachUI();
           }
 
           const spdLabel = liveSpeedKmh != null ? `${liveSpeedKmh.toFixed(1)}km/h` : '측정 중';
@@ -3221,6 +3461,15 @@
         liveRemainingBusSec = Math.max(0, liveRemainingBusSec - 1);
         $('route-bus-countdown').textContent = formatSecKorean(liveRemainingBusSec);
         $('coach-bus-time').textContent = formatSecKorean(liveRemainingBusSec);
+        if (lastBusRouteData && !isManualSimOverride) {
+          lastBusRouteData.bus_sec = liveRemainingBusSec;
+          const remainDist = liveRemainDistM != null ? liveRemainDistM : Number(lastBusRouteData.distance_m || 0);
+          const buf = Number(lastBusRouteData.signal_buffer_sec ?? 20);
+          const recalc = evaluateClientCoaching(remainDist, liveRemainingBusSec, buf, lastBusRouteData.next_bus_sec);
+          lastBusRouteData = { ...lastBusRouteData, ...recalc, distance_m: remainDist, bus_sec: liveRemainingBusSec };
+          applyCoachingSummaryToUI(lastBusRouteData, lastAutoMeta);
+        }
+        evaluateLivePaceStatus();
         if (liveRemainingBusSec === 0) {
           clearInterval(routeCountdownTimer);
           if (liveNavActive) syncLiveBusArrival();
@@ -3436,12 +3685,13 @@
         const comparisonText = `날씨 ${weatherText} · 예상 총시간: 도보 ${walkText} vs 버스 ${busText}. ${data.decision_reason}${weatherWarning}`;
 
         if (data.selected_mode === 'walk') {
+          startBusCountdownTicker(null);
           lastBusRouteData = null;
           lastAutoMeta = null;
           store.set('lastBusRouteResult', JSON.stringify(data.route));
           renderWalkingOnlyRoute(data.route, comparisonText, silent);
           $('route-summary-line').textContent = `도보 추천 (${walkText}) · 버스 ${busText}`;
-          $('route-bus-countdown').textContent = '도보 유리';
+          evaluateLivePaceStatus();
         } else {
           liveActiveWalkData = null;
           store.set('lastBusRouteResult', JSON.stringify(data.route));
@@ -3524,6 +3774,15 @@
 
       $('coach-stop-label').textContent = `${stopName} → ${selectedCafe.name}`;
       $('coach-bus-pill').textContent = routeLabel;
+      $('coach-bus-pill').className = 'px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#584CF4] text-[11px] font-bold shrink-0';
+      const busTimeLbl = $('coach-bus-time-label');
+      if (busTimeLbl) busTimeLbl.textContent = '실시간 버스 남은 시간';
+      const reqSpdLbl = $('coach-req-speed-label');
+      if (reqSpdLbl) reqSpdLbl.textContent = '정시 탑승 필요 속도';
+      const myTimeLbl = $('coach-my-time-label');
+      if (myTimeLbl) myTimeLbl.textContent = '정류장 예상 소요';
+      const arrBtn = $('coach-arrival-btn');
+      if (arrBtn) arrBtn.textContent = '🎉 탑승 및 도착 완료';
       $('coach-bus-time').textContent = data.bus_sec != null ? formatSecKorean(data.bus_sec) : '정보 없음';
       $('coach-my-time').textContent = `${walkMin}분 (${walkSec}초)`;
 
@@ -3610,7 +3869,16 @@
           ? `${stopName}(${data.distance_m}m) → ${routeLabel} → ${alightName}`
           : `${stopName}까지 ${data.distance_m}m · ${routeLabel}`;
       }
-      $('route-dest-sub').textContent = `최종 목적지: ${selectedCafe.name}`;
+      const targetRemainForBus = getTargetArrivalRemainingSec();
+      const totalBusTripSec = Number(data.estimated_total_sec || 0);
+      let targetNote = '';
+      if (targetRemainForBus != null && totalBusTripSec > 0) {
+        const diffMin = Math.round((targetRemainForBus - totalBusTripSec) / 60);
+        targetNote = diffMin >= 0
+          ? ` · 목표 ${formatClockHHMM(targetArrivalTs)} (${diffMin}분 여유)`
+          : ` · 목표 ${formatClockHHMM(targetArrivalTs)} (${Math.abs(diffMin)}분 지연 예상)`;
+      }
+      $('route-dest-sub').textContent = `목적지: ${selectedCafe.name}${targetNote}`;
 
       renderMiniSteps(
         data.instructions,
@@ -4012,6 +4280,7 @@
       render();
       renderSprintLimitUI();
       setLuggage(currentLuggage, false);
+      syncTargetArrivalUI();
       setWeather(currentWeather);
     })();
   </script>

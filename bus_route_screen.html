@@ -53,7 +53,7 @@
       <div class="metrics">
         <div class="metric"><span>탑승 정류장까지</span><strong id="distanceValue">—</strong></div>
         <div class="metric"><span>예상 도보(신호포함)</span><strong id="walkTimeValue">—</strong></div>
-        <div class="metric"><span>버스 도착까지</span><strong id="busTimeValue">—</strong></div>
+        <div class="metric" id="busMetricBox"><span>버스 도착까지</span><strong id="busTimeValue">—</strong></div>
       </div>
     </section>
 
@@ -150,6 +150,9 @@
       text('summarySub', (boarding.name ? `탑승 정류장 · ${boarding.name}` : '출발지 주변 경로') + envTag);
       text('distanceValue', Number.isFinite(dist) ? `${Math.round(dist)}m` : '—');
       text('walkTimeValue', data.walking_time_sec != null ? formatDuration(data.walking_time_sec) : '—');
+      const isWalkOnly = data.mode === 'walk' || !data.route_no;
+      const busMetricBox = document.getElementById('busMetricBox');
+      if (busMetricBox) busMetricBox.style.display = isWalkOnly ? 'none' : '';
       text('busTimeValue', data.bus_sec != null ? formatDuration(data.bus_sec) : '정보 없음');
       text('crosswalkValue', data.crosswalk_count == null ? '횡단보도 확인 불가' : `횡단보도 ${data.crosswalk_count}개 (+${data.signal_buffer_sec || 20}초)`);
       text('boardingName', boarding.name || '정류소 정보 없음');
@@ -274,7 +277,7 @@
       }
       if (busPollTimer) clearInterval(busPollTimer);
       if (data.boarding_stop && data.boarding_stop.ars_id) {
-        busPollTimer = setInterval(pollLiveBusDetail, 15000);
+        busPollTimer = setInterval(pollLiveBusDetail, 10000);
       }
     }
 
