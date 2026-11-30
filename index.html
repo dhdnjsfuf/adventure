@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#584CF4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -13,18 +13,54 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
+    :root {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 2px 6px rgba(15, 23, 42, 0.06), 0 10px 28px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(15, 23, 42, 0.05);
+    }
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background-color: #E5E7EB;
-      transition: background 0.45s ease;
+      transition: background-color 0.4s var(--ease-out);
+    }
+    h1, h2, h3 { text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+    .surface-card {
+      box-shadow: var(--shadow-card);
+      border-color: transparent !important;
+    }
+    .surface-float {
+      box-shadow: var(--shadow-float);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .screen { display: none; animation: fadeIn 0.22s ease-out; }
+    .screen { display: none; animation: screenEnter 200ms var(--ease-out); }
     .screen.active { display: flex; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
+    @keyframes screenEnter {
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalSheetEnter {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalCenterEnter {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-sheet-panel { animation: modalSheetEnter 260ms var(--ease-drawer); }
+    .modal-center-panel { animation: modalCenterEnter 220ms var(--ease-out); transform-origin: center; }
+    .safe-bottom { padding-bottom: max(0.625rem, env(safe-area-inset-bottom)); }
+    .hit-target {
+      min-width: 44px; min-height: 44px;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .dot-flashing { display: inline-flex; gap: 4px; align-items: center; }
     .dot-flashing span {
@@ -51,9 +87,28 @@
       70%  { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
-    /* 숫자 흔들림 방지 & 버튼 터치 피드백 */
+    /* 숫자 흔들림 방지 & 버튼 터치 피드백 (scale 0.96, exact transition properties) */
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    button:active:not(:disabled) { transform: scale(0.98); }
+    button, a {
+      transition-property: transform, background-color, color, border-color, opacity, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: var(--ease-out);
+    }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    @media (hover: none) {
+      button:hover { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .screen, .modal-sheet-panel, .modal-center-panel { animation: fadeOnly 150ms ease; }
+      .live-pulse-dot, .dot-flashing span, .rain-drop, .snow-flake, #screen-speed .dot.on { animation: none !important; }
+      .rain-drop, .snow-flake { display: none !important; }
+      .user-heading-cone, .compass-arrow-mini, button, a { transition-duration: 0.01ms !important; }
+      button:active:not(:disabled) { transform: none; }
+    }
+    @keyframes fadeOnly {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
 
     /* 실시간 내 위치 + 나침반 방향 시야각(부채꼴) 마커 */
     .user-heading-icon { background: transparent !important; border: 0 !important; }
@@ -99,7 +154,7 @@
     #screen-speed .info { background:var(--ind-bg); border:1px solid var(--ind-line); border-radius:16px; padding:14px 16px; }
     #screen-speed .info h2 { margin:0 0 4px; font-size:15px; font-weight:800; color:#312e81; }
     #screen-speed .info p { margin:0; font-size:12.5px; line-height:1.5; color:#4338ca; }
-    #screen-speed .card { background:#fff; border:1px solid #f1f5f9; border-radius:20px; padding:16px; box-shadow:0 4px 18px rgba(15,23,42,.05); }
+    #screen-speed .card { background:#fff; border:0; border-radius:22px; padding:14px; box-shadow:var(--shadow-card); }
     #screen-speed .card h3 { margin:0; font-size:14px; font-weight:700; }
     #screen-speed .ghost { width:100%; padding:11px; font-size:13px; font-weight:700; color:var(--ind); background:var(--ind-bg); border:1.5px solid var(--ind-line); border-radius:12px; cursor:pointer; }
     #screen-speed .gauge-title { text-align:center; color:var(--mute); }
@@ -117,7 +172,7 @@
     #screen-speed .head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     #screen-speed .head span { font-size:12.5px; color:var(--mute); white-space:nowrap; font-weight:600; }
     #screen-speed .bar { height:10px; border-radius:999px; background:var(--track); margin:10px 0 12px; overflow:hidden; }
-    #screen-speed .bar i { display:block; height:100%; width:0; background:var(--ind); border-radius:999px; }
+    #screen-speed .bar i { display:block; height:100%; width:100%; background:var(--ind); border-radius:999px; transform-origin:left center; transform:scaleX(0); transition:transform 100ms linear; }
     #screen-speed .dark { width:100%; padding:13px; font-size:14px; font-weight:700; color:#fff; background:var(--ink); border:0; border-radius:12px; cursor:pointer; }
     #screen-speed footer { padding:8px 16px 16px; background:linear-gradient(transparent,var(--bg) 30%); }
     #screen-speed .toast { min-height:1.3em; margin:0 0 8px; text-align:center; font-size:12px; color:var(--sub); line-height:1.4; }
@@ -135,7 +190,7 @@
     #screen-speed .manual button { padding:0 16px; font-size:14px; font-weight:700; color:#fff; background:var(--ind); border:0; border-radius:10px; cursor:pointer; }
     #screen-speed #v1, #screen-speed #v2 { flex:1; display:flex; flex-direction:column; }
     #screen-speed [hidden] { display:none !important; }
-    #screen-speed .back { width:30px; height:30px; flex:none; border:0; border-radius:50%; background:var(--ind-bg); color:var(--ind); font-size:20px; font-weight:700; line-height:1; padding:0; cursor:pointer; }
+    #screen-speed .back { width:40px; height:40px; flex:none; border:0; border-radius:999px; background:var(--ind-bg); color:var(--ind); font-size:20px; font-weight:700; line-height:1; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
     #screen-speed .fields { display:flex; gap:10px; }
     #screen-speed .fields label { flex:1; font-size:12px; font-weight:700; color:var(--sub); }
     #screen-speed .fields input { width:100%; margin-top:5px; padding:10px; font-size:16px; border:2px solid var(--line); border-radius:10px; color:var(--ink); background:#fff; }
@@ -346,7 +401,7 @@
       <div class="flex-1 overflow-y-auto no-scrollbar">
         <div class="bg-white px-5 py-4 flex items-center justify-between border-b border-gray-100 sticky top-0 z-10">
           <h1 class="font-extrabold text-lg text-gray-900">문오이 지도</h1>
-          <button onclick="goScreen('screen-speed')" title="속도 재측정" class="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 transition">
+          <button type="button" onclick="goScreen('screen-speed')" aria-label="속도 재측정 설정" title="속도 재측정" class="hit-target -mr-2 rounded-full hover:bg-slate-100 text-slate-600">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -355,7 +410,7 @@
         </div>
 
         <div class="p-4">
-          <div class="bg-white/95 rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col items-center text-center">
+          <div class="bg-white/95 rounded-3xl p-5 surface-card flex flex-col items-center text-center">
             <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#584CF4] to-[#7C72FF] text-white flex items-center justify-center shadow-md shadow-indigo-200/70">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -368,16 +423,16 @@
             <!-- 날씨·짐 복합 보정이 적용된 3단계 속도 -->
             <div class="grid grid-cols-3 gap-2 w-full mt-3.5">
               <div class="bg-[#F8F9FE] rounded-2xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-medium">실효 걷기</p>
-                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-walk-val">4.5</span> <span class="text-[10px] font-normal">km/h</span></p>
+                <p class="text-[10px] text-slate-500 font-medium">실효 걷기</p>
+                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-walk-val" class="tabular-nums">4.5</span> <span class="text-[10px] font-normal">km/h</span></p>
               </div>
               <div class="bg-[#F8F9FE] rounded-2xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-medium">실효 뛰기</p>
-                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-run-val">8.0</span> <span class="text-[10px] font-normal">km/h</span></p>
+                <p class="text-[10px] text-slate-500 font-medium">실효 뛰기</p>
+                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-run-val" class="tabular-nums">8.0</span> <span class="text-[10px] font-normal">km/h</span></p>
               </div>
               <div class="bg-[#F8F9FE] rounded-2xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-medium">실효 질주</p>
-                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-sprint-val">12.0</span> <span class="text-[10px] font-normal">km/h</span></p>
+                <p class="text-[10px] text-slate-500 font-medium">실효 질주</p>
+                <p class="text-sm font-extrabold text-gray-800 mt-0.5"><span id="home-sprint-val" class="tabular-nums">12.0</span> <span class="text-[10px] font-normal">km/h</span></p>
               </div>
             </div>
 
@@ -395,13 +450,13 @@
               </div>
               <div class="grid grid-cols-3 gap-1.5">
                 <button type="button" onclick="setLuggage('none')" data-lug="none" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-[#584CF4] text-white transition flex flex-col items-center leading-tight">
-                  <span>없음</span><span class="text-[9.5px] opacity-80 mt-0.5">100%</span>
+                  <span>없음</span><span class="text-[10.5px] opacity-80 mt-0.5">100%</span>
                 </button>
                 <button type="button" onclick="setLuggage('light')" data-lug="light" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 transition flex flex-col items-center leading-tight">
-                  <span>가벼움</span><span class="text-[9.5px] opacity-75 mt-0.5">-5~10%</span>
+                  <span>가벼움</span><span class="text-[10.5px] opacity-75 mt-0.5">-5~10%</span>
                 </button>
                 <button type="button" onclick="setLuggage('heavy')" data-lug="heavy" class="lug-pill py-2 px-1 rounded-xl text-[11px] font-bold bg-white border border-gray-200 text-gray-700 transition flex flex-col items-center leading-tight">
-                  <span>무거움</span><span class="text-[9.5px] opacity-75 mt-0.5">-10~25%</span>
+                  <span>무거움</span><span class="text-[10.5px] opacity-75 mt-0.5">-10~25%</span>
                 </button>
               </div>
             </div>
@@ -428,17 +483,17 @@
         </div>
       </div>
 
-      <div class="bg-white border-t border-gray-100 px-8 py-2.5 flex items-center justify-between text-[11px] shrink-0">
-        <button onclick="goScreen('screen-home')" class="flex flex-col items-center gap-1 text-[#584CF4] font-bold">
-          <span>🏠</span><span>홈</span>
+      <nav aria-label="하단 메뉴" class="bg-white border-t border-slate-100 px-6 pt-1.5 safe-bottom flex items-center justify-around text-[11px] shrink-0">
+        <button type="button" onclick="goScreen('screen-home')" aria-current="page" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[#584CF4] font-bold">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/><path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/></svg><span>홈</span>
         </button>
-        <button onclick="goScreen('screen-records')" class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600">
-          <span>📊</span><span>실측·기록</span>
+        <button type="button" onclick="goScreen('screen-records')" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M6 16v-4m6 4V8m6 8V5"/></svg><span>실측·기록</span>
         </button>
-        <button onclick="goScreen('screen-speed')" class="flex flex-col items-center gap-1 text-gray-400 hover:text-gray-600">
-          <span>👤</span><span>프로필</span>
+        <button type="button" onclick="goScreen('screen-speed')" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 19.5a7.5 7.5 0 0115 0"/></svg><span>프로필</span>
         </button>
-      </div>
+      </nav>
     </div>
 
     <!-- =====================================================================
@@ -446,24 +501,24 @@
     ====================================================================== -->
     <div id="screen-chat" class="screen flex-1 flex-col justify-between">
       <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100 shrink-0">
-        <button onclick="goScreen('screen-home')" class="p-1 text-gray-600 hover:text-gray-900 font-bold text-lg">&lt;</button>
+        <button type="button" onclick="goScreen('screen-home')" aria-label="홈으로 돌아가기" class="hit-target -ml-2 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
         <div class="flex items-center gap-1.5">
           <div class="w-6 h-6 rounded-full bg-[#EEF0FF] text-[#584CF4] flex items-center justify-center text-xs font-bold">🤖</div>
           <span class="font-bold text-sm text-gray-900">AI 장소 탐색</span>
         </div>
-        <button onclick="resetChat()" class="text-xs text-gray-400 hover:text-gray-600 font-semibold">초기화</button>
+        <button onclick="resetChat()" class="text-xs text-slate-500 hover:text-gray-600 font-semibold">초기화</button>
       </div>
 
       <div class="bg-white px-3.5 py-2 border-b border-gray-100 space-y-1.5 text-[11px] shrink-0">
         <div class="flex items-center justify-between gap-1.5">
           <div class="flex items-center gap-1 flex-1 min-w-0">
-            <span class="text-gray-400 shrink-0">📍기준:</span>
+            <span class="text-slate-500 shrink-0">📍기준:</span>
             <input id="chat-area" type="text" value="현재 위치" placeholder="현위치 또는 장소 입력"
                    oninput="onManualChatAreaInput()"
                    class="w-full min-w-0 bg-gray-100 rounded-lg px-2 py-1 font-semibold text-gray-700 outline-none focus:ring-1 focus:ring-[#584CF4]" />
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <span class="text-gray-400">반경:</span>
+            <span class="text-slate-500">반경:</span>
             <select id="chat-radius" class="bg-[#EEF0FF] text-[#584CF4] rounded-lg px-1.5 py-1 font-bold outline-none">
               <option value="500m">500m</option>
               <option value="1km" selected>1km 이내</option>
@@ -536,7 +591,7 @@
     <div id="screen-report" class="screen flex-1 flex-col justify-between overflow-y-auto no-scrollbar">
       <div>
         <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100">
-          <button onclick="goScreen('screen-chat')" class="p-1 text-gray-600 hover:text-gray-900 font-bold text-lg">&lt;</button>
+          <button type="button" onclick="goScreen('screen-chat')" aria-label="AI 장소 탐색으로 돌아가기" class="hit-target -ml-2 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
           <div class="flex items-center gap-1.5">
             <div class="w-6 h-6 rounded-full bg-[#EEF0FF] text-[#584CF4] flex items-center justify-center text-xs font-bold">🤖</div>
             <span class="font-bold text-sm text-gray-900">목적지 리포트</span>
@@ -545,7 +600,7 @@
         </div>
 
         <div class="p-4">
-          <div class="bg-white/95 rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3.5">
+          <div class="bg-white/95 rounded-3xl p-4 surface-card space-y-3.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
                 <span class="text-[#584CF4] text-sm">★</span>
@@ -610,7 +665,7 @@
     ====================================================================== -->
     <div id="screen-destination-picker" class="screen flex-1 flex-col">
       <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100 shrink-0">
-        <button id="destination-picker-back" onclick="closeLocationPicker()" class="p-1 text-gray-600 font-bold text-lg">&lt;</button>
+        <button type="button" id="destination-picker-back" onclick="closeLocationPicker()" aria-label="이전 화면으로 돌아가기" class="hit-target -ml-2 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
         <span id="destination-picker-title" class="font-bold text-sm text-gray-900">목적지 지도 선택</span>
         <span class="w-6"></span>
       </div>
@@ -635,7 +690,7 @@
     ====================================================================== -->
     <div id="screen-route" class="screen flex-1 flex-col justify-between overflow-hidden">
       <div class="bg-white px-4 py-2.5 flex items-center justify-between border-b border-gray-100 shrink-0 gap-1.5">
-        <button onclick="goScreen('screen-report')" class="p-1 text-gray-600 hover:text-gray-900 font-bold text-lg">&lt;</button>
+        <button type="button" onclick="goScreen('screen-report')" aria-label="목적지 리포트로 돌아가기" class="hit-target -ml-2 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
         <span class="font-bold text-sm text-gray-900 flex-1 text-center">맞춤 경로 지도</span>
         <button onclick="openDestinationPicker()" class="px-2 py-0.5 rounded-lg bg-indigo-50 text-[#584CF4] text-[10px] font-bold shrink-0">목적지 변경</button>
         <span id="route-weather-pill" class="px-2 py-0.5 rounded-full bg-[#EEF0FF] text-[#584CF4] text-[10px] font-bold shrink-0">☀️맑음</span>
@@ -658,9 +713,9 @@
             <p id="route-dest-sub" class="text-[10px] text-gray-500 mt-0.5 truncate">목적지: 추천 카페</p>
           </div>
           <div class="text-right shrink-0 pl-2 border-l border-gray-100">
-            <p id="route-bus-label" class="text-[10px] text-gray-400">버스 도착</p>
-            <p id="route-bus-countdown" class="text-sm font-extrabold text-rose-500">—</p>
-            <p id="route-updated-at" class="text-[9px] text-gray-400 mt-0.5">대기 중</p>
+            <p id="route-bus-label" class="text-[10px] text-slate-500">버스 도착</p>
+            <p id="route-bus-countdown" class="tabular-nums text-sm font-extrabold text-rose-500">—</p>
+            <p id="route-updated-at" class="text-[10.5px] text-slate-500 mt-0.5">대기 중</p>
           </div>
         </div>
 
@@ -703,16 +758,16 @@
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-center">
             <div class="bg-white rounded-xl py-1.5 px-1 border border-gray-100">
-              <p class="text-[9px] text-gray-400 font-semibold">현재 이동속도</p>
-              <p id="route-live-speed" class="text-xs font-extrabold text-[#584CF4] mt-0.5">측정 중</p>
+              <p class="text-[10.5px] text-slate-500 font-semibold">현재 이동속도</p>
+              <p id="route-live-speed" class="tabular-nums text-xs font-extrabold text-[#584CF4] mt-0.5">측정 중</p>
             </div>
             <div class="bg-white rounded-xl py-1.5 px-1 border border-gray-100">
-              <p class="text-[9px] text-gray-400 font-semibold">남은 거리</p>
-              <p id="route-live-dist" class="text-xs font-extrabold text-gray-800 mt-0.5">—</p>
+              <p class="text-[10.5px] text-slate-500 font-semibold">남은 거리</p>
+              <p id="route-live-dist" class="tabular-nums text-xs font-extrabold text-gray-800 mt-0.5">—</p>
             </div>
             <div class="bg-white rounded-xl py-1.5 px-1 border border-gray-100">
-              <p class="text-[9px] text-gray-400 font-semibold">지금속도 예상</p>
-              <p id="route-live-eta" class="text-xs font-extrabold text-gray-800 mt-0.5">—</p>
+              <p class="text-[10.5px] text-slate-500 font-semibold">지금속도 예상</p>
+              <p id="route-live-eta" class="tabular-nums text-xs font-extrabold text-gray-800 mt-0.5">—</p>
             </div>
           </div>
         </div>
@@ -725,7 +780,7 @@
 
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold text-gray-800">실효 도보(<span id="route-user-speed">4.5</span>km/h) + 신호대기</span>
-          <span id="route-walk-estimate" class="text-rose-500 font-bold">계산 중...</span>
+          <span id="route-walk-estimate" class="tabular-nums text-rose-500 font-bold">계산 중...</span>
         </div>
 
         <div id="route-alert-box" class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 leading-relaxed">
@@ -758,7 +813,7 @@
       <div>
         <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100">
           <div class="flex items-center gap-2">
-            <button onclick="goScreen('screen-route')" class="p-1 text-gray-600 hover:text-gray-900 font-bold text-lg leading-none">&lt;</button>
+            <button type="button" onclick="goScreen('screen-route')" aria-label="경로 지도로 돌아가기" class="hit-target -ml-2 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
             <span class="w-2.5 h-2.5 rounded-full bg-[#584CF4]"></span>
             <h1 class="font-bold text-base text-gray-900">실시간 보행 코칭</h1>
           </div>
@@ -825,12 +880,12 @@
             </div>
             <div class="grid grid-cols-2 gap-2 text-center">
               <div class="bg-[#F8F9FE] rounded-xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-semibold">현재 측정 속도</p>
-                <p id="coach-live-speed-val" class="text-sm font-extrabold text-[#584CF4] mt-0.5">측정 중</p>
+                <p class="text-[10px] text-slate-500 font-semibold">현재 측정 속도</p>
+                <p id="coach-live-speed-val" class="tabular-nums text-sm font-extrabold text-[#584CF4] mt-0.5">측정 중</p>
               </div>
               <div class="bg-[#F8F9FE] rounded-xl py-2 px-2 border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-semibold">정시 탑승 필요 속도</p>
-                <p id="coach-req-speed-val" class="text-sm font-extrabold text-gray-800 mt-0.5">—</p>
+                <p class="text-[10px] text-slate-500 font-semibold">정시 탑승 필요 속도</p>
+                <p id="coach-req-speed-val" class="tabular-nums text-sm font-extrabold text-gray-800 mt-0.5">—</p>
               </div>
             </div>
             <div id="coach-live-late-box" class="rounded-xl p-2.5 text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-100 leading-snug">
@@ -838,7 +893,7 @@
             </div>
           </div>
 
-          <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+          <div class="bg-white/95 rounded-2xl p-4 surface-card space-y-3">
             <div class="flex items-center justify-between">
               <span id="coach-stop-label" class="text-xs font-bold text-gray-800 truncate pr-2">목적지 / 버스정류장</span>
               <span id="coach-bus-pill" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#584CF4] text-[11px] font-bold shrink-0">102번 버스</span>
@@ -846,12 +901,12 @@
 
             <div class="grid grid-cols-2 gap-2.5">
               <div class="bg-[#F8F9FE] rounded-xl p-3 text-center border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-semibold">버스 남은 시간</p>
-                <p id="coach-bus-time" class="text-lg font-extrabold text-rose-500 mt-0.5">6분 남음</p>
+                <p class="text-[10px] text-slate-500 font-semibold">버스 남은 시간</p>
+                <p id="coach-bus-time" class="tabular-nums text-lg font-extrabold text-rose-500 mt-0.5">6분 남음</p>
               </div>
               <div class="bg-[#F8F9FE] rounded-xl p-3 text-center border border-gray-100">
-                <p class="text-[10px] text-gray-400 font-semibold">내 예상 도착 시간</p>
-                <p id="coach-my-time" class="text-lg font-extrabold text-gray-900 mt-0.5">8분 소요</p>
+                <p class="text-[10px] text-slate-500 font-semibold">내 예상 도착 시간</p>
+                <p id="coach-my-time" class="tabular-nums text-lg font-extrabold text-gray-900 mt-0.5">8분 소요</p>
               </div>
             </div>
 
@@ -865,21 +920,21 @@
               <div class="flex items-center justify-between">
                 <span class="text-gray-600">🚶 걷기 (<span id="bar-walk-spd">4.5</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-walk-sec" class="font-bold text-gray-800">480초</span>
+                  <span id="bar-walk-sec" class="tabular-nums font-bold text-gray-800">480초</span>
                   <span id="bar-walk-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">부족</span>
                 </div>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-amber-700 font-semibold">🏃 뛰기 (<span id="bar-run-spd">8.0</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-run-sec" class="font-bold text-amber-700">290초</span>
+                  <span id="bar-run-sec" class="tabular-nums font-bold text-amber-700">290초</span>
                   <span id="bar-run-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">가능</span>
                 </div>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-indigo-700 font-semibold">⚡ 질주 (<span id="bar-sprint-spd">12.0</span>km/h)</span>
                 <div class="flex items-center gap-1.5">
-                  <span id="bar-sprint-sec" class="font-bold text-indigo-700">200초</span>
+                  <span id="bar-sprint-sec" class="tabular-nums font-bold text-indigo-700">200초</span>
                   <span id="bar-sprint-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">가능</span>
                 </div>
               </div>
@@ -934,7 +989,7 @@
         </div>
         <div class="p-4 space-y-3">
           <!-- 오차 비교 요약 카드 -->
-          <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2">
+          <div class="bg-white/95 rounded-2xl p-4 surface-card space-y-2">
             <div class="flex items-center justify-between">
               <p class="text-xs font-bold text-gray-800">평균 절대 오차(MAE) 비교</p>
               <span id="log-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-[#584CF4]">실측 0건</span>
@@ -942,19 +997,19 @@
             <div class="grid grid-cols-2 gap-2 pt-1">
               <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
                 <p class="text-[10px] text-emerald-700 font-semibold">문오이 지도 (개인화)</p>
-                <p class="text-lg font-extrabold text-emerald-700 mt-0.5"><span id="log-custom-mae">0.0</span><span class="text-xs font-normal">초</span></p>
-                <p class="text-[10px] text-emerald-600 mt-0.5">MSE: <span id="log-custom-mse">0</span></p>
+                <p class="text-lg font-extrabold text-emerald-700 mt-0.5"><span id="log-custom-mae" class="tabular-nums">0.0</span><span class="text-xs font-normal">초</span></p>
+                <p class="text-[10px] text-emerald-600 mt-0.5">MSE: <span id="log-custom-mse" class="tabular-nums">0</span></p>
               </div>
               <div class="bg-rose-50 rounded-xl p-3 border border-rose-100">
                 <p class="text-[10px] text-rose-700 font-semibold">기존 지도 (4.0km/h 고정)</p>
-                <p class="text-lg font-extrabold text-rose-600 mt-0.5"><span id="log-base-mae">0.0</span><span class="text-xs font-normal">초</span></p>
-                <p class="text-[10px] text-rose-500 mt-0.5">MSE: <span id="log-base-mse">0</span></p>
+                <p class="text-lg font-extrabold text-rose-600 mt-0.5"><span id="log-base-mae" class="tabular-nums">0.0</span><span class="text-xs font-normal">초</span></p>
+                <p class="text-[10px] text-rose-500 mt-0.5">MSE: <span id="log-base-mse" class="tabular-nums">0</span></p>
               </div>
             </div>
           </div>
 
           <!-- 실측 데이터 입력 폼 (횡단보도 수 포함) -->
-          <form onsubmit="submitExperimentLog(event)" class="bg-white/95 rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2.5 text-xs">
+          <form onsubmit="submitExperimentLog(event)" class="bg-white/95 rounded-2xl p-4 surface-card space-y-2.5 text-xs">
             <p class="font-bold text-gray-800">📝 실측 이동 데이터 기록</p>
             <input id="exp-label" type="text" placeholder="구간명 (예: 공학5호관 → 충대농대입구)" required class="w-full bg-gray-100 rounded-xl px-3 py-2 outline-none" />
             <div class="grid grid-cols-3 gap-1.5">
@@ -962,56 +1017,62 @@
               <input id="exp-cw" type="number" min="0" value="0" placeholder="횡단보도" class="bg-gray-100 rounded-xl px-2.5 py-2 outline-none" title="횡단보도 개수(×15초)" />
               <input id="exp-actual" type="number" min="1" placeholder="실측(초)" required class="bg-gray-100 rounded-xl px-2.5 py-2 outline-none" />
             </div>
-            <p class="text-[10px] text-gray-400">문오이 예측 = 실효 걷기속도 + (횡단보도 수 × 15초) · 기존 지도 = 4.0km/h 고정</p>
+            <p class="text-[10px] text-slate-500">문오이 예측 = 실효 걷기속도 + (횡단보도 수 × 15초) · 기존 지도 = 4.0km/h 고정</p>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#584CF4] text-white font-bold">
               예측값 vs 실측값 오차 기록하기
             </button>
           </form>
 
           <!-- 실측 히스토리 리스트 -->
-          <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2 text-xs">
+          <div class="bg-white/95 rounded-2xl p-4 surface-card space-y-2 text-xs">
             <p class="font-bold text-gray-800">최근 실측 기록</p>
             <div id="exp-logs-list" class="space-y-2 text-[11px] text-gray-600">
-              <p class="text-gray-400">아직 기록된 실측 데이터가 없습니다.</p>
+              <p class="text-slate-500">아직 기록된 실측 데이터가 없습니다.</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="bg-white border-t border-gray-100 px-8 py-2.5 flex items-center justify-between text-[11px] shrink-0">
-        <button onclick="goScreen('screen-home')" class="flex flex-col items-center gap-1 text-gray-400">
-          <span>🏠</span><span>홈</span>
+      <nav aria-label="하단 메뉴" class="bg-white border-t border-slate-100 px-6 pt-1.5 safe-bottom flex items-center justify-around text-[11px] shrink-0">
+        <button type="button" onclick="goScreen('screen-home')" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9.75V20.25h4.5v-5.25h4.5v5.25h4.5V9.75"/></svg><span>홈</span>
         </button>
-        <button onclick="goScreen('screen-records')" class="flex flex-col items-center gap-1 text-[#584CF4] font-bold">
-          <span>📊</span><span>실측·기록</span>
+        <button type="button" onclick="goScreen('screen-records')" aria-current="page" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[#584CF4] font-bold">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4v8H4v-8zm6-6h4v14h-4V7zm6-4h4v18h-4V3z"/></svg><span>실측·기록</span>
         </button>
-        <button onclick="goScreen('screen-speed')" class="flex flex-col items-center gap-1 text-gray-400">
-          <span>👤</span><span>프로필</span>
+        <button type="button" onclick="goScreen('screen-speed')" class="min-w-[64px] min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 19.5a7.5 7.5 0 0115 0"/></svg><span>프로필</span>
         </button>
-      </div>
+      </nav>
     </div>
 
     <!-- [MODAL 1] 추천 목적지 전체 확인 모달 -->
-    <div id="modal-candidates" class="hidden absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end">
-      <div class="bg-white w-full rounded-t-3xl p-5 space-y-3 animate-[fadeIn_0.2s_ease-out]">
+    <div id="modal-candidates" role="dialog" aria-modal="true" aria-labelledby="modal-candidates-title"
+         onclick="if(event.target===this) closeModal('modal-candidates')"
+         class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="modal-sheet-panel bg-white w-full rounded-t-3xl p-5 safe-bottom space-y-3 surface-float">
+        <div class="w-9 h-1 rounded-full bg-slate-200 mx-auto -mt-1"></div>
         <div class="flex items-center justify-between">
-          <h3 class="font-extrabold text-sm text-gray-900">AI 분석 추천 목적지 TOP 3</h3>
-          <button onclick="closeModal('modal-candidates')" class="text-gray-400 hover:text-gray-700 font-bold text-sm">✕</button>
+          <h3 id="modal-candidates-title" class="font-extrabold text-sm text-slate-900">AI 분석 추천 목적지 TOP 3</h3>
+          <button type="button" onclick="closeModal('modal-candidates')" aria-label="추천 목록 닫기"
+                  class="hit-target -mr-2 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
         </div>
         <div id="candidates-list" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
       </div>
     </div>
 
     <!-- [MODAL 2] 여정 완료 모달 -->
-    <div id="modal-arrival" class="hidden absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-center justify-center p-5">
-      <div class="bg-white w-full rounded-3xl p-6 text-center space-y-3 shadow-xl">
-        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">🎉</div>
-        <h3 class="font-extrabold text-base text-gray-900">제시간에 버스 탑승 &amp; 도착 완료!</h3>
-        <p class="text-xs text-gray-500 leading-relaxed">
+    <div id="modal-arrival" role="dialog" aria-modal="true" aria-labelledby="modal-arrival-title"
+         onclick="if(event.target===this) closeModal('modal-arrival')"
+         class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-center justify-center p-5">
+      <div class="modal-center-panel bg-white w-full rounded-3xl p-6 text-center space-y-3 surface-float">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto" aria-hidden="true">🎉</div>
+        <h3 id="modal-arrival-title" class="font-extrabold text-base text-slate-900">제시간에 버스 탑승 &amp; 도착 완료!</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
           맞춤형 속도 코칭으로 버스를 놓치지 않고,<br />
           AI가 검증한 공간에 무사히 도착했습니다.
         </p>
-        <button onclick="closeModal('modal-arrival'); goScreen('screen-home');" class="w-full py-3 rounded-xl bg-[#584CF4] text-white text-xs font-bold mt-2">
+        <button type="button" onclick="closeModal('modal-arrival'); goScreen('screen-home');" class="w-full py-3 rounded-xl bg-[#584CF4] text-white text-xs font-bold mt-2">
           홈으로 돌아가기
         </button>
       </div>
@@ -1648,7 +1709,7 @@
       if(watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
       phase = "idle"; setBusy(false);
       $("tstate").textContent = "대기 중";
-      $("fill").style.width = "0";
+      $("fill").style.transform = "scaleX(0)";
       render();
     }
 
@@ -1840,7 +1901,7 @@
       const done = s >= TEST_S;
       const secTxt = (done ? TEST_S : Math.floor(s * 10) / 10).toFixed(1) + "초";
       $("tstate").textContent = method === "step" ? `${secTxt} · ${stepCount}걸음` : `${secTxt} 경과`;
-      $("fill").style.width = (done ? 100 : s / TEST_S * 100) + "%";
+      $("fill").style.transform = "scaleX(" + (done ? 1 : Math.min(1, s / TEST_S)) + ")";
       if(done){
         clearInterval(timer); timer = null; phase = "finishing";
         setTimeout(() => { if(phase === "finishing") finishTest(); }, 600);
@@ -2193,6 +2254,14 @@
 
     function openArrivalModal() { $('modal-arrival').classList.remove('hidden'); }
     function closeModal(id) { $(id).classList.add('hidden'); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        ['modal-candidates', 'modal-arrival'].forEach(id => {
+          const el = $(id);
+          if (el && !el.classList.contains('hidden')) closeModal(id);
+        });
+      }
+    });
 
     // =========================================================================
     // [PART 3] 실시간 맞춤 경로 지도 + 현재 이동속도 측정·지각 경고 + 실시간 보행 코칭
@@ -2676,7 +2745,7 @@
           const coachStep = $('coach-next-step');
           if (coachStep && li.textContent) coachStep.textContent = li.textContent;
         } else if (idx < activeIdx) {
-          li.className = 'text-gray-400 line-through';
+          li.className = 'text-slate-500 line-through';
         } else {
           li.className = '';
         }
@@ -3811,7 +3880,7 @@
       const list = $('exp-logs-list');
       const logs = data.logs || [];
       if (!logs.length) {
-        list.innerHTML = `<p class="text-gray-400">아직 기록된 실측 데이터가 없습니다.</p>`;
+        list.innerHTML = `<p class="text-slate-500">아직 기록된 실측 데이터가 없습니다.</p>`;
         return;
       }
       list.innerHTML = logs.map(item => {
@@ -3823,7 +3892,7 @@
             <div class="flex justify-between items-center font-bold text-gray-800 gap-2">
               <span class="truncate">${escapeHtml(item.route_label)} (${item.distance_m}m${cwText})</span>
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-gray-400 font-normal text-[10px]">${escapeHtml(item.timestamp)}</span>
+                <span class="text-slate-500 font-normal text-[10px]">${escapeHtml(item.timestamp)}</span>
                 ${item.id ? `<button type="button" onclick="deleteExperimentLog('${escapeHtml(item.id)}')" class="text-[10px] text-rose-500 hover:underline">삭제</button>` : ''}
               </div>
             </div>
