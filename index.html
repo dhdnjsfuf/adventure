@@ -563,6 +563,7 @@
         <button onclick="openAutoRouteScreen()" class="w-full py-3 rounded-xl bg-[#584CF4] hover:bg-[#483CE0] text-white text-sm font-bold shadow-md shadow-indigo-200 transition flex items-center justify-center gap-1">
           <span>⚡ 도보·버스 자동 비교 후 빠른 경로 안내</span>
         </button>
+        <p class="text-[10px] text-center text-gray-500">실시간 안내 중 버스 도착정보는 15초마다, 전체 경로 예상시간은 60초마다 갱신됩니다.</p>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="openCandidatesModal()" class="py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">
             ☰ 추천 전체 (3곳)
@@ -1068,6 +1069,8 @@
     let liveStepGrav = 0, liveStepSmooth = 0, liveStepAbove = false, liveLastStepMs = 0;
     let liveStepListenerOn = false;
     let liveAutoRefreshBusy = false;
+    let autoRouteRefreshTimer = null;
+    const AUTO_ROUTE_REFRESH_MS = 60000;
 
     function requestCurrentPosition() {
       return new Promise((resolve, reject) => {
@@ -2948,6 +2951,17 @@
       }
     }
 
+    function ensureAutoRouteRefreshTimer() {
+      if (autoRouteRefreshTimer) return;
+      autoRouteRefreshTimer = setInterval(() => {
+        const routeScreen = $('screen-route');
+        if (document.hidden || !routeScreen?.classList.contains('active')) return;
+        if (currentRouteTab !== 'auto' || liveAutoRefreshBusy || liveBusPollBusy) return;
+        // 전체 경로 비교를 60초마다 다시 실행해 버스 도착·환승 대기·예상 총시간과 자동 선택을 갱신합니다.
+        refreshRouteNow(true);
+      }, AUTO_ROUTE_REFRESH_MS);
+    }
+
     async function refreshRouteNow(silent = false) {
       if (liveAutoRefreshBusy) return;
       if (liveLastPos) {
@@ -3114,6 +3128,7 @@
             comparisonText
           }, silent);
         }
+        ensureAutoRouteRefreshTimer();
       } catch (err) {
         if (!silent) {
           $('route-summary-line').textContent = '경로 조회 오류';
